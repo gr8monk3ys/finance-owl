@@ -162,6 +162,28 @@ describe('sentry scrub', () => {
     expect(span.attributes).toEqual({ 'http.response.status_code': 200, 'http.status_code': 200 });
   });
 
+  it('never lets the status/error exemption unmask a key that is secret on its own', () => {
+    const event = scrubEvent({
+      extra: {
+        token_error_code: 't',
+        otp_status_code: 'o',
+        password_errorCode: 'p',
+        status_code: 500,
+        errorCode: 'E1',
+      },
+    });
+    const span = scrubSpan({ name: 'GET /', attributes: { 'http.response.status_code': 200 } });
+
+    expect(event.extra).toEqual({
+      token_error_code: F,
+      otp_status_code: F,
+      password_errorCode: F,
+      status_code: 500,
+      errorCode: 'E1',
+    });
+    expect(span.attributes).toEqual({ 'http.response.status_code': 200 });
+  });
+
   it('filters query secrets in request.url, breadcrumb url/to/from, span url.full/http.url and transaction names', () => {
     const url = (path: string) =>
       `https://finance-owl.example${path}?refresh_token=s1&code=c1&page=2`;
@@ -191,5 +213,31 @@ describe('sentry scrub', () => {
       name: `GET /cb?code=${F}`,
       attributes: { 'url.full': clean('/cb'), 'http.url': clean('/cb') },
     });
+  });
+
+  it('does not leak query secrets nested after ? or =, or percent-encoded', () => {
+    const cases = ['/x?next=/reset?token=S1', 'next=%2Freset%3Ftoken%3DS2', 'a=b=token=S3'];
+    for (const c of cases) expect(scrubUrl(c)).not.toMatch(/S\d/);
+    expect(scrubUrl('a=b=token=S3')).toBe(`a=b=token=${F}`);
+    expect(decodeURIComponent(scrubUrl('next=%2Freset%3Ftoken%3DS2'))).toBe(
+      `next=/reset?token=${F}`,
+    );
+
+    const asObject = scrubEvent({
+      request: { query_string: { next: '%2Freset%3Ftoken%3DS2', a: 'b=token=S3' } },
+    });
+    const asPairs = scrubEvent({
+      request: {
+        query_string: [
+          ['next', '/reset?token=S1'],
+          ['a', 'b=token=S3'],
+        ],
+      },
+    });
+    const asString = scrubEvent({
+      request: { query_string: 'next=%2Freset%3Ftoken%3DS2&a=b=token=S3' },
+    });
+    for (const e of [asObject, asPairs, asString]) expect(JSON.stringify(e)).not.toMatch(/S\d/);
+    expect(scrubUrl('/bids?next=%2Fbids%3Fpage%3D2')).toBe('/bids?next=%2Fbids%3Fpage%3D2');
   });
 });
