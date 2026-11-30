@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/sveltekit';
 import { PUBLIC_SENTRY_DSN, PUBLIC_SENTRY_RELEASE } from '$app/env/public';
+import { scrubBreadcrumb, scrubEvent, scrubSpan } from '@finance-owl/shared';
 
 const dsn = PUBLIC_SENTRY_DSN;
 
@@ -14,44 +15,10 @@ if (dsn) {
 
     integrations: [Sentry.browserTracingIntegration()],
 
-    // Scrub sensitive data before sending
-    beforeSend(event) {
-      // Remove sensitive request data
-      if (event.request) {
-        if (event.request.headers) {
-          delete event.request.headers.authorization;
-          delete event.request.headers.cookie;
-        }
-        // Don't send request bodies (may contain financial data)
-        delete event.request.data;
-      }
-
-      // Scrub breadcrumb data for sensitive URLs
-      if (event.breadcrumbs) {
-        event.breadcrumbs = event.breadcrumbs.map((breadcrumb) => {
-          if (breadcrumb.category === 'xhr' || breadcrumb.category === 'fetch') {
-            // Redact query params from URLs that might contain tokens
-            if (breadcrumb.data?.url) {
-              try {
-                const url = new URL(breadcrumb.data.url, window.location.origin);
-                // Remove any token/key query params
-                for (const key of url.searchParams.keys()) {
-                  if (/token|key|secret|password/i.test(key)) {
-                    url.searchParams.set(key, '[Filtered]');
-                  }
-                }
-                breadcrumb.data.url = url.toString();
-              } catch {
-                // URL parsing failed, leave as-is
-              }
-            }
-          }
-          return breadcrumb;
-        });
-      }
-
-      return event;
-    },
+    dataCollection: { userInfo: false, cookies: false, httpBodies: [] },
+    beforeSend: scrubEvent,
+    beforeSendSpan: scrubSpan,
+    beforeBreadcrumb: scrubBreadcrumb,
 
     // Filter noisy or expected errors
     ignoreErrors: [

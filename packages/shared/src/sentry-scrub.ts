@@ -1,0 +1,107 @@
+// Scrubs every event, span and breadcrumb before it leaves for Sentry, so
+// credentials and account details never reach it even when an integration or
+// a setExtra call attaches them. The frontend (client and server hooks) and the
+// backend pass these as beforeSend, beforeSendSpan and beforeBreadcrumb of
+// every Sentry.init. SDK 11 streams spans by default and skips
+// beforeSendTransaction then, so span names and attributes go through
+// beforeSendSpan. No Sentry import: the types are structural so this package
+// stays dependency-free.
+
+const FILTERED = '[Filtered]';
+const SECRET_KEY =
+  /token|password|secret|authorization|cookie|^code$|auth_?code|api[-_]?key|encryption[-_]?key|account[-_]?number|routing[-_]?number|ssn|social[-_]?security|card[-_]?number|cvv/i;
+const SECRET_HEADERS = new Set(['authorization', 'cookie', 'set-cookie']);
+// Query parameters that carry credentials: OAuth code/state, access, refresh
+// and reset tokens, API keys.
+const SECRET_PARAM =
+  /(^|[?&])([\w.-]*(?:token|code|state|secret|password|key|sig|ticket|jwt|handshake|signature))=[^&#\s]*/gi;
+/** Replaces the values of credential-bearing query parameters in a URL, query string or message. */
+export function scrubUrl(url: string): string {
+  return url.replace(SECRET_PARAM, `$1$2=${FILTERED}`);
+}
+
+// Error's name, message and stack are not enumerable; keep them in the copy.
+function ownEntries(value: object): [string, unknown][] {
+  const entries = Object.entries(value);
+  if (!(value instanceof Error)) return entries;
+  return [['name', value.name], ['message', value.message], ['stack', value.stack], ...entries];
+}
+
+/**
+ * Copies a value, masking secret-named keys and scrubbing URLs in every string.
+ * Any other object, class instances and Errors included, is copied from its own
+ * enumerable entries (a Map or Set comes out empty), so nothing slips through
+ * by not being a plain object.
+ * `ancestors` stops cycles: breadcrumb data can be anything the app logged.
+ */
+function scrubValue(value: unknown, ancestors = new WeakSet<object>()): unknown {
+  if (typeof value === 'string') return scrubUrl(value);
+  if (!value || typeof value !== 'object' || value instanceof Date || value instanceof RegExp) {
+    return value;
+  }
+  if (ancestors.has(value)) return '[Circular]';
+  ancestors.add(value);
+  const copy = Array.isArray(value)
+    ? value.map((v) => scrubValue(v, ancestors))
+    : Object.fromEntries(
+        ownEntries(value).map(([key, v]) => [
+          key,
+          SECRET_KEY.test(key) ? FILTERED : scrubValue(v, ancestors),
+        ]),
+      );
+  ancestors.delete(value);
+  return copy;
+}
+
+// Query parameter names whose values are credentials, for the object and
+// [key, value] forms of request.query_string.
+const SECRET_QUERY_KEY = /^(token|code|secret|password|key|sig|signature)$/i;
+
+const isSecretQueryKey = (key: unknown) =>
+  typeof key === 'string' && (SECRET_QUERY_KEY.test(key) || SECRET_KEY.test(key));
+
+/** request.query_string can be a string, an object or [key, value] pairs. */
+function scrubQuery(query: unknown): unknown {
+  if (typeof query === 'string') return scrubUrl(query);
+  if (Array.isArray(query)) {
+    return query.map((pair) =>
+      Array.isArray(pair) && isSecretQueryKey(pair[0]) ? [pair[0], FILTERED] : pair,
+    );
+  }
+  if (query && typeof query === 'object') {
+    return Object.fromEntries(
+      Object.entries(query).map(([key, v]) => [key, isSecretQueryKey(key) ? FILTERED : v]),
+    );
+  }
+  return query;
+}
+
+interface ScrubbableEvent {
+  request?: {
+    data?: unknown;
+    cookies?: unknown;
+    headers?: Record<string, string>;
+    query_string?: unknown;
+  };
+}
+
+export function scrubEvent<T extends object>(event: T): T {
+  const request = (event as ScrubbableEvent).request;
+  if (request) {
+    delete request.data;
+    delete request.cookies;
+    if (request.query_string !== undefined) request.query_string = scrubQuery(request.query_string);
+    for (const name of Object.keys(request.headers ?? {})) {
+      if (SECRET_HEADERS.has(name.toLowerCase())) delete request.headers?.[name];
+    }
+  }
+  return scrubValue(event) as T;
+}
+
+export function scrubSpan<T extends object>(span: T): T {
+  return scrubValue(span) as T;
+}
+
+export function scrubBreadcrumb<T extends object>(breadcrumb: T): T {
+  return scrubValue(breadcrumb) as T;
+}
