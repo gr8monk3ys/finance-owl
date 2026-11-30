@@ -30,14 +30,26 @@ const SECRET_PARAM =
 // from a query_string object) is decoded and scrubbed again; it is re-encoded
 // only when that finds a secret.
 const ENCODED_VALUE = /(^|=)([^&#\s=]*%[0-9a-f]{2}[^&#\s]*)/gi;
+// Longer strings are cut before scrubbing so a hostile value cannot make it slow.
+const MAX_STRING_LENGTH = 8192;
+// Encoded values nested deeper than this are masked instead of decoded again.
+const MAX_DECODE_DEPTH = 3;
+
 /** Replaces the values of credential-bearing query parameters in a URL, query string or message. */
 export function scrubUrl(url: string): string {
-  return url
+  const text =
+    url.length > MAX_STRING_LENGTH ? `${url.slice(0, MAX_STRING_LENGTH)}…[truncated]` : url;
+  return scrubString(text, 0);
+}
+
+function scrubString(text: string, depth: number): string {
+  return text
     .replace(SECRET_PARAM, `$1$2=${FILTERED}`)
     .replace(ENCODED_VALUE, (match, lead: string, value: string) => {
       const decoded = decode(value);
       if (decoded === value) return match;
-      const scrubbed = scrubUrl(decoded);
+      if (depth >= MAX_DECODE_DEPTH) return lead + FILTERED;
+      const scrubbed = scrubString(decoded, depth + 1);
       return scrubbed === decoded ? match : lead + encodeURIComponent(scrubbed);
     });
 }
@@ -116,7 +128,19 @@ interface ScrubbableEvent {
   };
 }
 
+// The three hooks fail closed: if scrubbing throws (a getter that throws, a
+// structure too deep to copy), they send only fields that cannot carry a
+// secret instead of the original.
+
 export function scrubEvent<T extends object>(event: T): T {
+  try {
+    return scrubEventFields(event);
+  } catch {
+    return redactedEvent(event) as T;
+  }
+}
+
+function scrubEventFields<T extends object>(event: T): T {
   const request = (event as ScrubbableEvent).request;
   if (request) {
     delete request.data;
@@ -129,10 +153,50 @@ export function scrubEvent<T extends object>(event: T): T {
   return scrubValue(event) as T;
 }
 
+interface MinimalEventSource {
+  platform?: unknown;
+  release?: unknown;
+  environment?: unknown;
+  exception?: { values?: { type?: unknown }[] };
+}
+
+function redactedEvent(event: object) {
+  const { platform, release, environment, exception } = event as MinimalEventSource;
+  const types = exception?.values?.map((v) => ({ type: v.type }));
+  return { platform, release, environment, ...(types ? { exception: { values: types } } : {}) };
+}
+
 export function scrubSpan<T extends object>(span: T): T {
-  return scrubValue(span) as T;
+  try {
+    return scrubValue(span) as T;
+  } catch {
+    const {
+      trace_id,
+      parent_span_id,
+      span_id,
+      start_timestamp,
+      end_timestamp,
+      status,
+      is_segment,
+    } = span as Record<string, unknown>;
+    const ids = {
+      trace_id,
+      parent_span_id,
+      span_id,
+      start_timestamp,
+      end_timestamp,
+      status,
+      is_segment,
+    };
+    return { ...ids, name: FILTERED, attributes: {} } as T;
+  }
 }
 
 export function scrubBreadcrumb<T extends object>(breadcrumb: T): T {
-  return scrubValue(breadcrumb) as T;
+  try {
+    return scrubValue(breadcrumb) as T;
+  } catch {
+    const { timestamp, category, level } = breadcrumb as Record<string, unknown>;
+    return { timestamp, category, level, message: FILTERED } as T;
+  }
 }

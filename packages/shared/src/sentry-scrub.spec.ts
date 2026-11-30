@@ -247,4 +247,74 @@ describe('sentry scrub', () => {
     expect(scrubUrl('code=a=b&next=ok')).toBe(`code=${F}&next=ok`);
     expect(scrubUrl('/cb?code=a=b&next=ok#top')).toBe(`/cb?code=${F}&next=ok#top`);
   });
+
+  it('handles deeply nested query values without throwing or leaking', () => {
+    const deep = `${'a='.repeat(10_000)}token=S1`;
+    expect(() => scrubUrl(deep)).not.toThrow();
+    expect(scrubUrl(deep)).not.toMatch(/S1/);
+    expect(
+      JSON.stringify(scrubEvent({ request: { url: `https://x.example/?${deep}` } })),
+    ).not.toMatch(/S1/);
+    // Under the length cap the nested secret is reached and masked, not just cut off.
+    expect(scrubUrl(`${'a='.repeat(3_000)}token=S1`)).toMatch(/token=\[Filtered\]$/);
+
+    let layered = 'token=S4';
+    for (let i = 0; i < 5; i++) layered = encodeURIComponent(`a=${layered}`);
+    expect(scrubUrl(`next=${layered}`)).not.toMatch(/S4/);
+  });
+
+  it('decodes and masks an encoded secret next to a plain nested pair', () => {
+    expect(scrubUrl('next=/x?a=1%26token%3DS2')).not.toMatch(/S2/);
+    expect(scrubUrl('next=/x?code=c1&b=1%26token%3DS2')).not.toMatch(/S2|c1/);
+  });
+
+  it('returns a fully redacted minimal event when scrubbing throws', () => {
+    const event = {
+      platform: 'javascript',
+      release: 'r1',
+      environment: 'production',
+      message: 'token=S5',
+      exception: { values: [{ type: 'TypeError', value: 'fetch /x?token=S5' }] },
+      extra: {
+        get boom(): never {
+          throw new Error('getter');
+        },
+      },
+    };
+    expect(scrubEvent(event)).toEqual({
+      platform: 'javascript',
+      release: 'r1',
+      environment: 'production',
+      exception: { values: [{ type: 'TypeError' }] },
+    });
+
+    const crumb = {
+      category: 'fetch',
+      level: 'info',
+      timestamp: 1,
+      get data(): never {
+        throw new Error('getter');
+      },
+    };
+    expect(scrubBreadcrumb(crumb)).toEqual({
+      timestamp: 1,
+      category: 'fetch',
+      level: 'info',
+      message: F,
+    });
+
+    const span = {
+      trace_id: 't',
+      span_id: 's',
+      name: 'GET /?token=S5',
+      status: 'ok',
+      is_segment: true,
+      start_timestamp: 1,
+      get attributes(): never {
+        throw new Error('getter');
+      },
+    };
+    expect(JSON.stringify(scrubSpan(span))).not.toMatch(/S5/);
+    expect(scrubSpan(span).name).toBe(F);
+  });
 });
