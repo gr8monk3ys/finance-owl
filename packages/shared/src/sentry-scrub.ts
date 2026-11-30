@@ -9,19 +9,46 @@
 
 const FILTERED = '[Filtered]';
 const SECRET_KEY =
-  /token|password|secret|authorization|cookie|otp|code$|api[-_]?key|encryption[-_]?key|account[-_]?number|routing[-_]?number|ssn|social[-_]?security|card[-_]?number|cvv/i;
+  /token|password|secret|authorization|cookie|otp|api[-_]?key|encryption[-_]?key|account[-_]?number|routing[-_]?number|ssn|social[-_]?security|card[-_]?number|cvv/i;
 // Any key ending in "code" (otpCode, verificationCode, reset_code) is masked,
 // except response and error codes, which are diagnostics, not credentials.
-const DIAGNOSTIC_CODE_KEY = /(status|error)_?code$/i;
-const isSecretKey = (key: string) => SECRET_KEY.test(key) && !DIAGNOSTIC_CODE_KEY.test(key);
+// The exemption covers only *code keys: token_error_code is still a token.
+const CODE_KEY = /code$/i;
+const DIAGNOSTIC_CODE_KEY = /(^|[._-])(status|error)[_.-]?code$/i;
+const isSecretKey = (key: string) =>
+  SECRET_KEY.test(key) || (CODE_KEY.test(key) && !DIAGNOSTIC_CODE_KEY.test(key));
 const SECRET_HEADERS = new Set(['authorization', 'cookie', 'set-cookie']);
 // Query parameters that carry credentials: OAuth code/state, access, refresh
 // and reset tokens, API keys.
+// A secret name may follow ?, & or = (a=b=token=S). Its whole value is masked
+// up to the next &, #, whitespace or quote, so = and ? inside a token
+// (token=ab=cd) are masked too; non-secret values are never consumed, which
+// is what lets a nested ?token= or =token= inside them be found.
 const SECRET_PARAM =
-  /(^|[?&])([\w.-]*(?:token|code|state|secret|password|key|sig|ticket|jwt|handshake|signature))=[^&#\s]*/gi;
+  /(^|[?&=])([\w.-]*(?:token|code|state|secret|password|key|sig|ticket|jwt|handshake|signature))=[^&#\s"']*/gi;
+// A percent-encoded query value (next=%2Freset%3Ftoken%3DS, or a bare value
+// from a query_string object) is decoded and scrubbed again; it is re-encoded
+// only when that finds a secret.
+const ENCODED_VALUE = /(^|=)([^&#\s=]*%[0-9a-f]{2}[^&#\s]*)/gi;
 /** Replaces the values of credential-bearing query parameters in a URL, query string or message. */
 export function scrubUrl(url: string): string {
-  return url.replace(SECRET_PARAM, `$1$2=${FILTERED}`);
+  return url
+    .replace(SECRET_PARAM, `$1$2=${FILTERED}`)
+    .replace(ENCODED_VALUE, (match, lead: string, value: string) => {
+      const decoded = decode(value);
+      if (decoded === value) return match;
+      const scrubbed = scrubUrl(decoded);
+      return scrubbed === decoded ? match : lead + encodeURIComponent(scrubbed);
+    });
+}
+
+function decode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch (error) {
+    if (error instanceof URIError) return value;
+    throw error;
+  }
 }
 
 // Error's name, message and stack are not enumerable; keep them in the copy.
