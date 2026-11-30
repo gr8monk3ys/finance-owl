@@ -9,7 +9,11 @@
 
 const FILTERED = '[Filtered]';
 const SECRET_KEY =
-  /token|password|secret|authorization|cookie|^code$|auth_?code|api[-_]?key|encryption[-_]?key|account[-_]?number|routing[-_]?number|ssn|social[-_]?security|card[-_]?number|cvv/i;
+  /token|password|secret|authorization|cookie|otp|code$|api[-_]?key|encryption[-_]?key|account[-_]?number|routing[-_]?number|ssn|social[-_]?security|card[-_]?number|cvv/i;
+// Any key ending in "code" (otpCode, verificationCode, reset_code) is masked,
+// except response and error codes, which are diagnostics, not credentials.
+const DIAGNOSTIC_CODE_KEY = /(status|error)_?code$/i;
+const isSecretKey = (key: string) => SECRET_KEY.test(key) && !DIAGNOSTIC_CODE_KEY.test(key);
 const SECRET_HEADERS = new Set(['authorization', 'cookie', 'set-cookie']);
 // Query parameters that carry credentials: OAuth code/state, access, refresh
 // and reset tokens, API keys.
@@ -46,7 +50,7 @@ function scrubValue(value: unknown, ancestors = new WeakSet<object>()): unknown 
     : Object.fromEntries(
         ownEntries(value).map(([key, v]) => [
           key,
-          SECRET_KEY.test(key) ? FILTERED : scrubValue(v, ancestors),
+          isSecretKey(key) ? FILTERED : scrubValue(v, ancestors),
         ]),
       );
   ancestors.delete(value);
@@ -58,7 +62,7 @@ function scrubValue(value: unknown, ancestors = new WeakSet<object>()): unknown 
 const SECRET_QUERY_KEY = /^(token|code|secret|password|key|sig|signature)$/i;
 
 const isSecretQueryKey = (key: unknown) =>
-  typeof key === 'string' && (SECRET_QUERY_KEY.test(key) || SECRET_KEY.test(key));
+  typeof key === 'string' && (SECRET_QUERY_KEY.test(key) || isSecretKey(key));
 
 /** request.query_string can be a string, an object or [key, value] pairs. */
 function scrubQuery(query: unknown): unknown {
