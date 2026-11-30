@@ -1,21 +1,18 @@
 import * as Sentry from '@sentry/sveltekit';
+import { PUBLIC_SENTRY_DSN, PUBLIC_SENTRY_RELEASE } from '$app/env/public';
 
-const dsn = import.meta.env.PUBLIC_SENTRY_DSN;
+const dsn = PUBLIC_SENTRY_DSN;
 
 if (dsn) {
   Sentry.init({
     dsn,
     environment: import.meta.env.MODE,
-    release: import.meta.env.PUBLIC_SENTRY_RELEASE || undefined,
+    release: PUBLIC_SENTRY_RELEASE || undefined,
 
     // Performance monitoring - conservative sampling
     tracesSampleRate: import.meta.env.MODE === 'production' ? 0.1 : 1.0,
 
-    // Session replay - capture more on errors, less on normal sessions
-    replaysSessionSampleRate: 0.1,
-    replaysOnErrorSampleRate: 1.0,
-
-    integrations: [Sentry.replayIntegration(), Sentry.browserTracingIntegration()],
+    integrations: [Sentry.browserTracingIntegration()],
 
     // Scrub sensitive data before sending
     beforeSend(event) {
@@ -71,12 +68,9 @@ if (dsn) {
       /^chrome-extension:\/\//,
     ],
 
-    // Only send errors from our own domain
-    allowUrls: [/https?:\/\/(.*\.)?financeowl\./],
-    // In development, also allow localhost
-    ...(import.meta.env.MODE !== 'production' && {
-      allowUrls: [/https?:\/\/localhost/, /https?:\/\/(.*\.)?financeowl\./],
-    }),
+    // Only errors from this app's own scripts. The origin, not a fixed domain,
+    // because every deploy (Vercel aliases, self-hosted) serves from its own.
+    allowUrls: [window.location.origin],
   });
 }
 

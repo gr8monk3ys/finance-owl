@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit/hooks';
+import { sequence, type Handle } from '@sveltejs/kit/hooks';
 import { redirect } from '@sveltejs/kit';
 import * as Sentry from '@sentry/sveltekit';
 import { API_URL } from '#lib/server/api.ts';
@@ -12,8 +12,7 @@ if (sentryDsn) {
     environment: process.env.NODE_ENV || 'development',
     release: process.env.PUBLIC_SENTRY_RELEASE || undefined,
 
-    // Server-side tracing - slightly higher rate than client
-    tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.2 : 1.0,
+    tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
 
     // Scrub sensitive data
     beforeSend(event) {
@@ -46,7 +45,7 @@ function isPublicPath(pathname: string) {
   return publicPathPrefixes.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
-export const handle: Handle = async ({ event, resolve }) => {
+export const authHandle: Handle = async ({ event, resolve }) => {
   const accessToken = event.cookies.get('access_token');
   const refreshToken = event.cookies.get('refresh_token');
 
@@ -140,3 +139,6 @@ async function tryRefreshToken(refreshToken: string) {
 // Sentry error handler - captures unhandled errors in server hooks.
 // Works as a passthrough when Sentry is not initialized.
 export const handleError = Sentry.handleErrorWithSentry();
+
+// sentryHandle() traces each request; a passthrough when Sentry is not initialized.
+export const handle = sequence(Sentry.sentryHandle(), authHandle);

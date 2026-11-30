@@ -9,4 +9,6 @@ export const variables = defineEnvVars({
   PUBLIC_PRIVACY_EMAIL: { public: true, schema: (input) => input },
   PUBLIC_LEGAL_EMAIL: { public: true, schema: (input) => input },
   PUBLIC_SECURITY_EMAIL: { public: true, schema: (input) => input },
+  PUBLIC_SENTRY_DSN: { public: true, schema: (input) => input },
+  PUBLIC_SENTRY_RELEASE: { public: true, schema: (input) => input },
 });
