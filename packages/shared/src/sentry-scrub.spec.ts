@@ -127,12 +127,69 @@ describe('sentry scrub', () => {
     ]);
   });
 
-  it('masks a key named code but keeps status_code', () => {
+  it('masks keys ending in code or containing otp, but keeps status and error codes', () => {
     const event = scrubEvent({
-      extra: { code: 'oauth_c1', authCode: 'a1' },
-      contexts: { response: { status_code: 500 } },
+      extra: {
+        code: 'c',
+        otpCode: '1',
+        verificationCode: '2',
+        reset_code: '3',
+        otp: '4',
+        user: 'u1',
+      },
+      contexts: {
+        response: { status_code: 500, statusCode: 500 },
+        err: { error_code: 'E1', errorCode: 'E2' },
+      },
     });
-    expect(event.extra).toEqual({ code: F, authCode: F });
-    expect(event.contexts).toEqual({ response: { status_code: 500 } });
+    const span = scrubSpan({
+      name: 'GET /',
+      attributes: { 'http.response.status_code': 200, 'http.status_code': 200 },
+    });
+
+    expect(event.extra).toEqual({
+      code: F,
+      otpCode: F,
+      verificationCode: F,
+      reset_code: F,
+      otp: F,
+      user: 'u1',
+    });
+    expect(event.contexts).toEqual({
+      response: { status_code: 500, statusCode: 500 },
+      err: { error_code: 'E1', errorCode: 'E2' },
+    });
+    expect(span.attributes).toEqual({ 'http.response.status_code': 200, 'http.status_code': 200 });
+  });
+
+  it('filters query secrets in request.url, breadcrumb url/to/from, span url.full/http.url and transaction names', () => {
+    const url = (path: string) =>
+      `https://finance-owl.example${path}?refresh_token=s1&code=c1&page=2`;
+    const clean = (path: string) =>
+      `https://finance-owl.example${path}?refresh_token=${F}&code=${F}&page=2`;
+    const input = {
+      transaction: 'GET /cb?code=c1',
+      request: { url: url('/cb') },
+      breadcrumbs: [
+        { category: 'fetch', data: { url: url('/api/x') } },
+        { category: 'navigation', data: { from: url('/a'), to: url('/b') } },
+      ],
+    };
+    const event = scrubEvent(input);
+    const span = scrubSpan({
+      name: 'GET /cb?code=c1',
+      attributes: { 'url.full': url('/cb'), 'http.url': url('/cb') },
+    });
+    const crumb = scrubBreadcrumb({ data: { from: url('/a'), to: url('/b') } });
+
+    expect(event.transaction).toBe(`GET /cb?code=${F}`);
+    expect(event.request.url).toBe(clean('/cb'));
+    expect(event.breadcrumbs[0]?.data).toEqual({ url: clean('/api/x') });
+    expect(event.breadcrumbs[1]?.data).toEqual({ from: clean('/a'), to: clean('/b') });
+    expect(crumb.data).toEqual({ from: clean('/a'), to: clean('/b') });
+    expect(span).toEqual({
+      name: `GET /cb?code=${F}`,
+      attributes: { 'url.full': clean('/cb'), 'http.url': clean('/cb') },
+    });
   });
 });
