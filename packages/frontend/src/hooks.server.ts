@@ -1,6 +1,7 @@
-import type { Handle } from '@sveltejs/kit/hooks';
+import { sequence, type Handle } from '@sveltejs/kit/hooks';
 import { redirect } from '@sveltejs/kit';
 import * as Sentry from '@sentry/sveltekit';
+import { scrubBreadcrumb, scrubEvent, scrubSpan } from '@finance-owl/shared';
 import { API_URL } from '#lib/server/api.ts';
 import { setAuthCookies, type AuthTokens } from '#lib/server/auth.ts';
 
@@ -12,20 +13,15 @@ if (sentryDsn) {
     environment: process.env.NODE_ENV || 'development',
     release: process.env.PUBLIC_SENTRY_RELEASE || undefined,
 
-    // Server-side tracing - slightly higher rate than client
-    tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.2 : 1.0,
+    tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
 
-    // Scrub sensitive data
-    beforeSend(event) {
-      if (event.request) {
-        if (event.request.headers) {
-          delete event.request.headers.authorization;
-          delete event.request.headers.cookie;
-        }
-        delete event.request.data;
-      }
-      return event;
-    },
+    // SDK 11 replaced sendDefaultPii with dataCollection: no user info, cookies or bodies.
+    dataCollection: { userInfo: false, cookies: false, httpBodies: [] },
+    // Replaces the default Http integration so incoming request bodies are never attached.
+    integrations: [Sentry.httpIntegration({ maxRequestBodySize: 'none' })],
+    beforeSend: scrubEvent,
+    beforeSendSpan: scrubSpan,
+    beforeBreadcrumb: scrubBreadcrumb,
   });
 }
 
@@ -46,7 +42,7 @@ function isPublicPath(pathname: string) {
   return publicPathPrefixes.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
-export const handle: Handle = async ({ event, resolve }) => {
+export const authHandle: Handle = async ({ event, resolve }) => {
   const accessToken = event.cookies.get('access_token');
   const refreshToken = event.cookies.get('refresh_token');
 
@@ -140,3 +136,6 @@ async function tryRefreshToken(refreshToken: string) {
 // Sentry error handler - captures unhandled errors in server hooks.
 // Works as a passthrough when Sentry is not initialized.
 export const handleError = Sentry.handleErrorWithSentry();
+
+// sentryHandle() traces each request; a passthrough when Sentry is not initialized.
+export const handle = sequence(Sentry.sentryHandle(), authHandle);

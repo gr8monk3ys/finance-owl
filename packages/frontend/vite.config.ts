@@ -4,32 +4,20 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
-import type { PluginOption } from 'vite';
+import { sentrySvelteKit } from '@sentry/sveltekit/vite';
 
-async function getSentryPlugins(): Promise<PluginOption[]> {
-  if (!process.env.SENTRY_AUTH_TOKEN) {
-    return [];
-  }
-  try {
-    // @sentry/sveltekit 11 moved the Vite plugin to its own entry point and
-    // flattened `sourceMapsUploadOptions` into the top-level build options.
-    const { sentrySvelteKit } = await import('@sentry/sveltekit/vite');
-    const plugins = await sentrySvelteKit({
-      org: process.env.SENTRY_ORG,
-      project: process.env.SENTRY_PROJECT_FRONTEND,
-      authToken: process.env.SENTRY_AUTH_TOKEN,
-      autoInstrument: {
-        load: true,
-        serverLoad: true,
-      },
-    });
-    return Array.isArray(plugins) ? plugins : [plugins];
-  } catch {
-    return [];
-  }
-}
-
-const sentryPlugins = await getSentryPlugins();
+// Always loaded: besides uploading source maps, the plugin picks the browser
+// tracing build that matches SvelteKit 3. Without it the SDK falls back to the
+// `$app/stores` variant, which SvelteKit 3 removed, and navigation tracing throws.
+const sentryPlugins = await sentrySvelteKit({
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT_FRONTEND,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  autoUploadSourceMaps: Boolean(process.env.SENTRY_AUTH_TOKEN),
+  // Unit tests call load functions directly with partial events; the
+  // wrappers read event.url, so they are applied to builds only.
+  autoInstrument: process.env.VITEST ? false : { load: true, serverLoad: true },
+});
 
 /**
  * Use adapter-vercel for Vercel deployments (pin runtime to a supported LTS).

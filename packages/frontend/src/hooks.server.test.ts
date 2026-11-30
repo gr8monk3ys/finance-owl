@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handle } from './hooks.server';
+import { authHandle } from './hooks.server';
 
 type CookieMap = Map<string, string>;
 
@@ -52,7 +52,7 @@ describe('server auth hook', () => {
     const event = createEvent(pathname);
     const resolve = vi.fn().mockResolvedValue(new Response('ok'));
 
-    const response = await handle({ event: event as never, resolve });
+    const response = await authHandle({ event: event as never, resolve });
 
     expect(resolve).toHaveBeenCalledWith(event);
     expect(await response.text()).toBe('ok');
@@ -62,7 +62,7 @@ describe('server auth hook', () => {
     const event = createEvent('/dashboard');
     const resolve = vi.fn();
 
-    await expect(handle({ event: event as never, resolve })).rejects.toMatchObject({
+    await expect(authHandle({ event: event as never, resolve })).rejects.toMatchObject({
       status: 303,
       location: '/auth/login',
     });
@@ -79,7 +79,7 @@ describe('server auth hook', () => {
       }),
     ) as typeof fetch;
 
-    await handle({ event: event as never, resolve });
+    await authHandle({ event: event as never, resolve });
 
     expect(event.locals.accessToken).toBe('token-123');
     expect(event.locals.user).toEqual({
@@ -118,7 +118,7 @@ describe('server auth hook', () => {
         }),
       ) as typeof fetch;
 
-    await handle({ event: event as never, resolve });
+    await authHandle({ event: event as never, resolve });
 
     expect(event.locals.accessToken).toBe('new-access-token');
     expect(event.locals.user).toEqual({
@@ -167,7 +167,7 @@ describe('server auth hook', () => {
         }),
       ) as typeof fetch;
 
-    await handle({ event: event as never, resolve });
+    await authHandle({ event: event as never, resolve });
 
     // The refresh path used to re-hardcode 15 minutes, so a longer server-side
     // token still evicted the user at the quarter hour.
@@ -195,7 +195,7 @@ describe('server auth hook', () => {
       .mockResolvedValueOnce(new Response('unauthorized', { status: 401 }))
       .mockResolvedValueOnce(new Response('nope', { status: 401 })) as typeof fetch;
 
-    await expect(handle({ event: event as never, resolve })).rejects.toMatchObject({
+    await expect(authHandle({ event: event as never, resolve })).rejects.toMatchObject({
       status: 303,
       location: '/auth/login',
     });

@@ -5,6 +5,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import * as Sentry from '@sentry/node';
+import { scrubBreadcrumb, scrubEvent, scrubSpan } from '@finance-owl/shared';
 import { AppModule } from './app.module';
 import { GlobalExceptionFilter } from './common/filters';
 import { SentryExceptionFilter } from './common/sentry';
@@ -55,15 +56,12 @@ function initializeSentryEarly(logger: Logger) {
     environment,
     release: process.env.SENTRY_RELEASE || `finance-owl-backend@${APP_VERSION}`,
     tracesSampleRate: environment === 'production' ? 0.2 : 1.0,
-    integrations: [Sentry.httpIntegration()],
-    beforeSend(event) {
-      // Remove authorization headers
-      if (event.request?.headers) {
-        delete event.request.headers.authorization;
-        delete event.request.headers.cookie;
-      }
-      return event;
-    },
+    // SDK 11 replaced sendDefaultPii with dataCollection: no user info, cookies or bodies.
+    dataCollection: { userInfo: false, cookies: false, httpBodies: [] },
+    integrations: [Sentry.httpIntegration({ maxRequestBodySize: 'none' })],
+    beforeSend: scrubEvent,
+    beforeSendSpan: scrubSpan,
+    beforeBreadcrumb: scrubBreadcrumb,
   });
 
   logger.log(`Sentry early init complete (env=${environment})`);
