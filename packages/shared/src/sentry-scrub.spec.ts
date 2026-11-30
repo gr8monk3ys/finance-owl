@@ -240,4 +240,11 @@ describe('sentry scrub', () => {
     for (const e of [asObject, asPairs, asString]) expect(JSON.stringify(e)).not.toMatch(/S\d/);
     expect(scrubUrl('/bids?next=%2Fbids%3Fpage%3D2')).toBe('/bids?next=%2Fbids%3Fpage%3D2');
   });
+
+  it('masks a secret value whole, = and ? included, up to the next &', () => {
+    expect(scrubUrl('token=ab=cd')).toBe(`token=${F}`);
+    expect(scrubUrl('token=ab?x=1')).toBe(`token=${F}`);
+    expect(scrubUrl('code=a=b&next=ok')).toBe(`code=${F}&next=ok`);
+    expect(scrubUrl('/cb?code=a=b&next=ok#top')).toBe(`/cb?code=${F}&next=ok#top`);
+  });
 });

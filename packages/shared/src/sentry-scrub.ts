@@ -20,8 +20,12 @@ const isSecretKey = (key: string) =>
 const SECRET_HEADERS = new Set(['authorization', 'cookie', 'set-cookie']);
 // Query parameters that carry credentials: OAuth code/state, access, refresh
 // and reset tokens, API keys.
+// A secret name may follow ?, & or = (a=b=token=S). Its whole value is masked
+// up to the next &, #, whitespace or quote, so = and ? inside a token
+// (token=ab=cd) are masked too; non-secret values are never consumed, which
+// is what lets a nested ?token= or =token= inside them be found.
 const SECRET_PARAM =
-  /(^|[?&=])([\w.-]*(?:token|code|state|secret|password|key|sig|ticket|jwt|handshake|signature))=[^&#\s?=]*/gi;
+  /(^|[?&=])([\w.-]*(?:token|code|state|secret|password|key|sig|ticket|jwt|handshake|signature))=[^&#\s"']*/gi;
 // A percent-encoded query value (next=%2Freset%3Ftoken%3DS, or a bare value
 // from a query_string object) is decoded and scrubbed again; it is re-encoded
 // only when that finds a secret.
