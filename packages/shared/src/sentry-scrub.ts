@@ -37,9 +37,16 @@ const MAX_DECODE_DEPTH = 3;
 
 /** Replaces the values of credential-bearing query parameters in a URL, query string or message. */
 export function scrubUrl(url: string): string {
-  const text =
-    url.length > MAX_STRING_LENGTH ? `${url.slice(0, MAX_STRING_LENGTH)}…[truncated]` : url;
-  return scrubString(text, 0);
+  return scrubString(truncate(url), 0);
+}
+
+/** Cuts long strings, never inside a %XX escape, so the cut cannot split one. */
+function truncate(url: string): string {
+  if (url.length <= MAX_STRING_LENGTH) return url;
+  let cut = MAX_STRING_LENGTH;
+  const escape = url.lastIndexOf('%', cut - 1);
+  if (escape >= cut - 2) cut = escape;
+  return `${url.slice(0, cut)}…[truncated]`;
 }
 
 function scrubString(text: string, depth: number): string {
@@ -58,8 +65,16 @@ function decode(value: string): string {
   try {
     return decodeURIComponent(value);
   } catch (error) {
-    if (error instanceof URIError) return value;
-    throw error;
+    if (!(error instanceof URIError)) throw error;
+    // One malformed escape (%E0, or a cut-off %3) must not hide the rest:
+    // decode every valid %XX on its own and leave only the broken ones.
+    return value.replace(/%[0-9a-f]{2}/gi, (escape) => {
+      try {
+        return decodeURIComponent(escape);
+      } catch {
+        return escape;
+      }
+    });
   }
 }
 

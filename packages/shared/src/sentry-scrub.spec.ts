@@ -317,4 +317,20 @@ describe('sentry scrub', () => {
     expect(JSON.stringify(scrubSpan(span))).not.toMatch(/S5/);
     expect(scrubSpan(span).name).toBe(F);
   });
+
+  it('does not let a malformed escape hide an encoded secret', () => {
+    expect(scrubUrl('next=%2Freset%3Ftoken%3DSECRET1%E0')).not.toMatch(/SECRET1/);
+    expect(scrubUrl('next=%2Freset%3Ftoken%3DSECRET1%E0&page=2')).not.toMatch(/SECRET1/);
+  });
+
+  it('does not expose an encoded secret when truncating mid-escape', () => {
+    const tail = '&next=%2Freset%3Ftoken%3DSECRET2%E2%82%AC';
+    for (const offset of [1, 2]) {
+      const cutAt = tail.indexOf('%E2') + offset;
+      const long = `a=${'x'.repeat(8192 - 2 - cutAt)}${tail}`;
+      const out = scrubUrl(long);
+      expect(out).not.toMatch(/SECRET2/);
+      expect(out.length).toBeLessThan(8300);
+    }
+  });
 });
