@@ -21,3 +21,4 @@ Native iOS and Android app built with Expo and `expo-router`.
 
 - The mobile app talks directly to the backend API; it does not wrap the web app.
 - Use an HTTPS API URL for physical devices and production builds.
+- `expo.install.exclude` in `package.json` skips the SDK version check for `expo` and `expo-router` for now. Expo's check wants the newest SDK 58 patch (expo 58.1.1, expo-router 58.0.34, published 2026-12-02), but the 7-day `minimumReleaseAge` in `bunfig.toml` blocks installing those until 2026-12-09. After that date, bump both packages and remove them from the exclude list. `@sentry/react-native` stays excluded on purpose.
