@@ -1,12 +1,12 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { Platform, View } from 'react-native';
+import { Platform, View, type ColorValue } from 'react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
 import { colors, fontSize, fontWeight } from '../../src/utils/theme';
 import OfflineBanner from '../../src/components/OfflineBanner';
 
 interface TabIconProps {
-  color: string;
+  color: ColorValue;
   size: number;
 }
 

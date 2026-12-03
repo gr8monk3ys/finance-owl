@@ -1,4 +1,13 @@
 [install]
+# Hoisted (npm-style) node_modules rather than Bun's isolated store. Expo SDK
+# 54+ runs a native-module duplicate check (expo-doctor, CI "Mobile" job), and
+# the isolated linker splits packages that sit in a peer cycle with `expo`
+# (expo-asset, expo-constants, expo-linking, expo-status-bar) into two
+# identical copies, which that check rejects. The hoisted layout installs one
+# copy of each. The Docker images pass `--linker isolated`, so the backend
+# and frontend images keep the layout they had before.
+linker = "hoisted"
+
 # Supply-chain guard: never resolve a version published less than 7 days ago.
 # The window in which a compromised release is caught and yanked is the same
 # window in which an install would otherwise pick it up. Pairs with the
