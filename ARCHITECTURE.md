@@ -127,7 +127,7 @@ TailwindCSS 4 with the `@tailwindcss/forms` and `@tailwindcss/typography` plugin
 
 ## Mobile Architecture
 
-The mobile app uses Expo 52 with React Native 0.76 and Expo Router for file-based navigation. Key libraries:
+The mobile app uses Expo SDK 58 with React Native 0.88 (New Architecture), React 19 and Expo Router for file-based navigation. Key libraries:
 
 - **Zustand** for state management
 - **expo-secure-store** for secure credential storage

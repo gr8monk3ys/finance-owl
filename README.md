@@ -23,7 +23,7 @@ Finance Owl gives you complete control over your financial data. Track accounts,
 | -------------- | ------------------------------------------------------ |
 | Backend        | NestJS 11, Drizzle ORM, PostgreSQL 16, Redis 7, BullMQ |
 | Frontend       | SvelteKit 2, Svelte 5, TailwindCSS 4, Chart.js         |
-| Mobile         | Expo 52, React Native 0.76, Zustand                    |
+| Mobile         | Expo 58, React Native 0.88, Zustand                    |
 | Shared         | Zod validation schemas, TypeScript                     |
 | AI (optional)  | Ollama (local LLM), ChromaDB (vector store)            |
 | Integrations   | Plaid (banking), Stripe (billing), Sentry (monitoring) |

@@ -38,29 +38,27 @@ jobs:
         run: bun install --frozen-lockfile
 
       # `bun audit` covers the whole tree, dev dependencies included — there
-      # is no --prod equivalent, and no need for one here. image-size (metro,
-      # via react-native) has no patched release at all, so both of its
-      # advisories are ignored by GHSA id rather than left to fail the job.
+      # is no --prod equivalent, and no need for one here.
       #
-      # One more with no patched release as of 2026-10-12, reachable only
+      # One ignore with no patched release as of 2026-10-12, reachable only
       # through the mobile dev toolchain (expo CLI / react-native codegen),
       # never from the deployed backend or frontend. Drop the ignore once a
       # fixed version exists:
       #   GHSA-vfj7-8cjw-p6xm  braces <=3.0.3 (latest), via micromatch
       #
-      # node-tar: as of 2026-12-03 these are fixed only in tar 8, a rewrite
-      # with a new API (no callbacks or Node streams; extract() returns a
-      # promise). No 7.x release fixes them, and both dependents here are
-      # written against the 7.x API: @expo/cli 0.22 (Expo SDK 52) and the
-      # latest @mapbox/node-pre-gyp (2.0.3). Forcing tar 8 breaks
-      # `expo prebuild`, which pipes a stream into tar.extract(). tar is
-      # never loaded by the deployed backend or frontend: it is reached only
-      # through the mobile dev toolchain (expo CLI) and @vercel/nft, which
-      # uses node-pre-gyp's find() at build time and never loads its tar-
-      # using commands. The root override keeps tar on the newest 7.x
-      # (>=7.5.24 <8). @expo/cli dropped tar from SDK 55 on, so drop these
-      # ignores after an Expo SDK upgrade, or once node-pre-gyp moves to tar 8
-      # and nothing else in the tree pulls tar 7:
+      # node-tar: these are fixed only in tar 8, a rewrite with a new API (no
+      # callbacks or Node streams; extract() returns a promise). Since the
+      # Expo SDK 58 upgrade, the mobile toolchain no longer pulls tar at all
+      # (@expo/cli dropped it in SDK 55). The one dependent left is
+      # @mapbox/node-pre-gyp 2.0.3 (latest, requires tar ^7.4.0), reached
+      # only through @sveltejs/adapter-vercel > @vercel/nft, which calls
+      # node-pre-gyp's find() at build time and never loads the install /
+      # package commands that require tar. tar is never loaded by the
+      # deployed backend or frontend. tar 8.0.0 was published 2026-11-28, so
+      # it is still inside the 7-day minimumReleaseAge in bunfig.toml. Once
+      # it is old enough (from 2026-12-05), add a root override
+      # `"tar": "^8.0.2"` (safe: nothing left calls the tar 7 API) and drop
+      # these ignores, or drop them when node-pre-gyp moves to tar 8:
       #   GHSA-25mm-r35j-6hgm
       #   GHSA-3wwj-8j6r-q339
       #   GHSA-4pf9-5fpx-xmr6
@@ -82,8 +80,6 @@ jobs:
       - name: Run bun audit (high and above)
         run: >-
           bun audit --audit-level=high
-          --ignore GHSA-w3rx-r6r6-pgpr
-          --ignore GHSA-5p2g-fcmc-qvqq
           --ignore GHSA-vfj7-8cjw-p6xm
           --ignore GHSA-25mm-r35j-6hgm
           --ignore GHSA-3wwj-8j6r-q339
@@ -104,7 +100,7 @@ jobs:
           --ignore GHSA-wpwg-r92p-fjjh
           --ignore GHSA-xm6h-2993-3ch9
 
-      # Informational: everything, including low/moderate and the two above.
+      # Informational: everything, including low/moderate and the ignored ones.
       - name: Run bun audit (full, informational)
         run: bun audit
         continue-on-error: true

@@ -74,7 +74,7 @@ export default function BiometricLockScreen({
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.surface[900],
     zIndex: 1000,
     alignItems: 'center',
