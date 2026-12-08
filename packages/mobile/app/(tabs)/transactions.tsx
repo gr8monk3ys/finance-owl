@@ -396,7 +396,7 @@ export default function TransactionsScreen() {
               <View style={styles.loadingMore}>
                 <ActivityIndicator size="small" color={colors.primary[500]} />
               </View>
-            ) : null
+            ) : undefined
           }
         />
       )}
