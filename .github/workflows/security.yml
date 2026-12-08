@@ -38,23 +38,69 @@ jobs:
         run: bun install --frozen-lockfile
 
       # `bun audit` covers the whole tree, dev dependencies included — there
-      # is no --prod equivalent, and no need for one here. image-size (metro,
-      # via react-native) has no patched release at all, so both of its
-      # advisories are ignored by GHSA id rather than left to fail the job.
+      # is no --prod equivalent, and no need for one here.
       #
-      # One more with no patched release as of 2026-10-12, reachable only
+      # One ignore with no patched release as of 2026-10-12, reachable only
       # through the mobile dev toolchain (expo CLI / react-native codegen),
       # never from the deployed backend or frontend. Drop the ignore once a
       # fixed version exists:
       #   GHSA-vfj7-8cjw-p6xm  braces <=3.0.3 (latest), via micromatch
+      #
+      # node-tar: these are fixed only in tar 8, a rewrite with a new API (no
+      # callbacks or Node streams; extract() returns a promise). Since the
+      # Expo SDK 58 upgrade, the mobile toolchain no longer pulls tar at all
+      # (@expo/cli dropped it in SDK 55). The one dependent left is
+      # @mapbox/node-pre-gyp 2.0.3 (latest, requires tar ^7.4.0), reached
+      # only through @sveltejs/adapter-vercel > @vercel/nft, which calls
+      # node-pre-gyp's find() at build time and never loads the install /
+      # package commands that require tar. tar is never loaded by the
+      # deployed backend or frontend. tar 8.0.0 was published 2026-11-28, so
+      # it is still inside the 7-day minimumReleaseAge in bunfig.toml. Once
+      # it is old enough (from 2026-12-05), add a root override
+      # `"tar": "^8.0.2"` (safe: nothing left calls the tar 7 API) and drop
+      # these ignores, or drop them when node-pre-gyp moves to tar 8:
+      #   GHSA-25mm-r35j-6hgm
+      #   GHSA-3wwj-8j6r-q339
+      #   GHSA-4pf9-5fpx-xmr6
+      #   GHSA-6wwr-g865-f46r
+      #   GHSA-72fp-85cc-g945
+      #   GHSA-7c32-79xj-j3jp
+      #   GHSA-98v3-7xjr-fg83
+      #   GHSA-9hmx-4f52-v64x
+      #   GHSA-ffhw-4r4q-5cwv
+      #   GHSA-gvrf-jx37-rjv5
+      #   GHSA-hqgx-p3r3-2cfg
+      #   GHSA-jmj2-9c5q-vw73
+      #   GHSA-mhqm-9wj8-w7r4
+      #   GHSA-mpg7-vg3p-wc3m
+      #   GHSA-qv2w-fc3h-pm27
+      #   GHSA-rgjp-p5j7-w36x
+      #   GHSA-wpwg-r92p-fjjh
+      #   GHSA-xm6h-2993-3ch9
       - name: Run bun audit (high and above)
         run: >-
           bun audit --audit-level=high
-          --ignore GHSA-w3rx-r6r6-pgpr
-          --ignore GHSA-5p2g-fcmc-qvqq
           --ignore GHSA-vfj7-8cjw-p6xm
+          --ignore GHSA-25mm-r35j-6hgm
+          --ignore GHSA-3wwj-8j6r-q339
+          --ignore GHSA-4pf9-5fpx-xmr6
+          --ignore GHSA-6wwr-g865-f46r
+          --ignore GHSA-72fp-85cc-g945
+          --ignore GHSA-7c32-79xj-j3jp
+          --ignore GHSA-98v3-7xjr-fg83
+          --ignore GHSA-9hmx-4f52-v64x
+          --ignore GHSA-ffhw-4r4q-5cwv
+          --ignore GHSA-gvrf-jx37-rjv5
+          --ignore GHSA-hqgx-p3r3-2cfg
+          --ignore GHSA-jmj2-9c5q-vw73
+          --ignore GHSA-mhqm-9wj8-w7r4
+          --ignore GHSA-mpg7-vg3p-wc3m
+          --ignore GHSA-qv2w-fc3h-pm27
+          --ignore GHSA-rgjp-p5j7-w36x
+          --ignore GHSA-wpwg-r92p-fjjh
+          --ignore GHSA-xm6h-2993-3ch9
 
-      # Informational: everything, including low/moderate and the two above.
+      # Informational: everything, including low/moderate and the ignored ones.
       - name: Run bun audit (full, informational)
         run: bun audit
         continue-on-error: true
@@ -74,7 +120,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Dependency review
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
         with:
           fail-on-severity: high
           deny-licenses: GPL-3.0, AGPL-3.0
@@ -99,16 +145,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370
+        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
         with:
           languages: ${{ matrix.language }}
           queries: security-extended
 
       - name: Autobuild
-        uses: github/codeql-action/autobuild@9b3254085494b55a0f7c4c2b3d2d52cc712ce370
+        uses: github/codeql-action/autobuild@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
 
       - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370
+        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
         with:
           category: /language:${{ matrix.language }}
 
@@ -138,7 +184,7 @@ jobs:
             p/owasp-top-ten
 
       - name: Upload SARIF results
-        uses: github/codeql-action/upload-sarif@9b3254085494b55a0f7c4c2b3d2d52cc712ce370
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
         if: always()
         with:
           sarif_file: semgrep-results.sarif
@@ -210,7 +256,7 @@ jobs:
           severity: CRITICAL,HIGH
 
       - name: Upload Trivy SARIF results
-        uses: github/codeql-action/upload-sarif@9b3254085494b55a0f7c4c2b3d2d52cc712ce370
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
         if: always()
         with:
           sarif_file: trivy-results.sarif
