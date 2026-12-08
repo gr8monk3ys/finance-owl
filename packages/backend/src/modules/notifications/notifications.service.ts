@@ -3,6 +3,11 @@ import { eq, and, desc, count, sql } from 'drizzle-orm';
 import { Subject } from 'rxjs';
 import { DATABASE_TOKEN, type DrizzleDB } from '../../database/database.module';
 import * as schema from '../../database/schema';
+import {
+  toNotificationPreferences,
+  toPreferenceColumns,
+  type NotificationPreferences,
+} from './notification-preferences';
 
 // ── Notification Types ──────────────────────────────────────────────
 export enum NotificationType {
@@ -173,6 +178,34 @@ export class NotificationsService {
       );
 
     return { count: result?.total ?? 0 };
+  }
+
+  // ── Preferences ─────────────────────────────────────────────────
+  async getPreferences(userId: string): Promise<NotificationPreferences> {
+    const [row] = await this.db
+      .select()
+      .from(schema.notificationPreferences)
+      .where(eq(schema.notificationPreferences.userId, userId))
+      .limit(1);
+
+    return toNotificationPreferences(row);
+  }
+
+  async updatePreferences(
+    userId: string,
+    update: Partial<NotificationPreferences>,
+  ): Promise<NotificationPreferences> {
+    const columns = toPreferenceColumns(update);
+    const [row] = await this.db
+      .insert(schema.notificationPreferences)
+      .values({ userId, ...columns })
+      .onConflictDoUpdate({
+        target: schema.notificationPreferences.userId,
+        set: { ...columns, updatedAt: new Date() },
+      })
+      .returning();
+
+    return toNotificationPreferences(row);
   }
 
   // ── Internal helper ─────────────────────────────────────────────

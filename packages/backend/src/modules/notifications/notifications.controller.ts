@@ -1,6 +1,8 @@
 import {
   Controller,
   Get,
+  Put,
+  Body,
   Patch,
   Delete,
   Param,
@@ -20,6 +22,7 @@ import {
 import { Observable, filter, map } from 'rxjs';
 import { CurrentUser } from '../../common/decorators';
 import { NotificationsService } from './notifications.service';
+import { UpdateNotificationPreferencesDto } from './dto/update-notification-preferences.dto';
 import { IsOptional, IsNumberString, IsBooleanString } from 'class-validator';
 
 // -- Query DTO ---------------------------------------------------------------
@@ -65,6 +68,26 @@ export class NotificationsController {
   @Get('unread-count')
   getUnreadCount(@CurrentUser('id') userId: string) {
     return this.notificationsService.getUnreadCount(userId);
+  }
+
+  @ApiOperation({ summary: 'Get email notification preferences for the current user' })
+  @ApiResponse({ status: 200, description: 'Saved preferences, or the defaults if none saved' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @Get('preferences')
+  getPreferences(@CurrentUser('id') userId: string) {
+    return this.notificationsService.getPreferences(userId);
+  }
+
+  @ApiOperation({ summary: 'Update email notification preferences for the current user' })
+  @ApiResponse({ status: 200, description: 'Preferences after the update' })
+  @ApiResponse({ status: 400, description: 'Invalid preference value' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @Put('preferences')
+  updatePreferences(
+    @CurrentUser('id') userId: string,
+    @Body() dto: UpdateNotificationPreferencesDto,
+  ) {
+    return this.notificationsService.updatePreferences(userId, dto);
   }
 
   @ApiOperation({ summary: 'Mark a single notification as read' })
