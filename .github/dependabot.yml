@@ -100,6 +100,12 @@ updates:
   - dependency-name: typescript
     update-types:
     - version-update:semver-major
+  # Stripe 23 changes the types billing.service.ts is written against (#270
+  # failed typecheck and build, 2026-12-08). Take a Stripe major as one planned
+  # migration with a test-mode checkout run, then remove this entry.
+  - dependency-name: stripe
+    update-types:
+    - version-update:semver-major
 - package-ecosystem: npm
   directory: /packages/frontend
   schedule:
