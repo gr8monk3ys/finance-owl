@@ -51,7 +51,7 @@ const UNAVAILABLE_WIDGETS = new Set([
 
 /** False when `href` is, or sits under, a page whose backend no longer exists. */
 export function isRouteAvailable(href: string): boolean {
-  const path = href.split(/[?#]/)[0];
+  const [path = ''] = href.split(/[?#]/);
   return !UNAVAILABLE_ROUTES.some((route) => path === route || path.startsWith(`${route}/`));
 }
 
