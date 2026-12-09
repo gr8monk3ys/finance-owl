@@ -6,7 +6,7 @@ import {
   ForbiddenException,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { AxiosError, AxiosHeaders } from 'axios';
+import { PlaidError } from 'plaid';
 import { PlaidService } from './plaid.service';
 
 // ---------------------------------------------------------------------------
@@ -41,14 +41,12 @@ function mockQuery(data: any) {
 
 function createMockPlaidClient() {
   return {
-    linkTokenCreate: vi.fn(),
-    itemPublicTokenExchange: vi.fn(),
-    accountsGet: vi.fn(),
-    institutionsGetById: vi.fn(),
-    transactionsSync: vi.fn(),
-    itemRemove: vi.fn(),
-    webhookVerificationKeyGet: vi.fn(),
-    itemGet: vi.fn(),
+    link: { createToken: vi.fn() },
+    item: { exchangePublicToken: vi.fn(), remove: vi.fn(), get: vi.fn() },
+    accounts: { get: vi.fn() },
+    institutions: { getById: vi.fn() },
+    transactions: { sync: vi.fn() },
+    webhook: { getVerificationKey: vi.fn() },
   };
 }
 
@@ -172,11 +170,9 @@ describe('PlaidService', () => {
   // =========================================================================
   describe('createLinkToken', () => {
     it('should create a link token for the given user', async () => {
-      mockClient.linkTokenCreate.mockResolvedValue({
-        data: {
-          link_token: 'link-sandbox-token-123',
-          expiration: '2026-02-15T12:00:00Z',
-        },
+      mockClient.link.createToken.mockResolvedValue({
+        link_token: 'link-sandbox-token-123',
+        expiration: '2026-02-15T12:00:00Z',
       });
 
       const result = await service.createLinkToken(MOCK_USER_ID);
@@ -185,7 +181,7 @@ describe('PlaidService', () => {
         linkToken: 'link-sandbox-token-123',
         expiration: '2026-02-15T12:00:00Z',
       });
-      expect(mockClient.linkTokenCreate).toHaveBeenCalledWith(
+      expect(mockClient.link.createToken).toHaveBeenCalledWith(
         expect.objectContaining({
           user: { client_user_id: MOCK_USER_ID },
           client_name: 'FinanceOwl',
@@ -194,13 +190,14 @@ describe('PlaidService', () => {
     });
 
     it('should include webhook URL in link token request', async () => {
-      mockClient.linkTokenCreate.mockResolvedValue({
-        data: { link_token: 'link-token', expiration: '2026-02-15T12:00:00Z' },
+      mockClient.link.createToken.mockResolvedValue({
+        link_token: 'link-token',
+        expiration: '2026-02-15T12:00:00Z',
       });
 
       await service.createLinkToken(MOCK_USER_ID);
 
-      expect(mockClient.linkTokenCreate).toHaveBeenCalledWith(
+      expect(mockClient.link.createToken).toHaveBeenCalledWith(
         expect.objectContaining({
           webhook: 'https://example.com/plaid/webhook',
         }),
@@ -208,18 +205,16 @@ describe('PlaidService', () => {
     });
 
     it('should throw InternalServerErrorException on Plaid API failure', async () => {
-      const axiosError = new AxiosError('Request failed', '500', undefined, undefined, {
-        data: {
+      const plaidError = new PlaidError({
+        message: 'Request failed',
+        statusCode: 500,
+        body: {
           error_type: 'API_ERROR',
           error_code: 'INTERNAL_SERVER_ERROR',
           error_message: 'An unexpected error occurred',
         },
-        status: 500,
-        statusText: 'Internal Server Error',
-        headers: {},
-        config: { headers: new AxiosHeaders() },
       });
-      mockClient.linkTokenCreate.mockRejectedValue(axiosError);
+      mockClient.link.createToken.mockRejectedValue(plaidError);
 
       await expect(service.createLinkToken(MOCK_USER_ID)).rejects.toThrow(
         InternalServerErrorException,
@@ -232,23 +227,17 @@ describe('PlaidService', () => {
   // =========================================================================
   describe('exchangePublicToken', () => {
     it('should exchange public token, encrypt access token, and store item + accounts', async () => {
-      mockClient.itemPublicTokenExchange.mockResolvedValue({
-        data: {
-          access_token: MOCK_ACCESS_TOKEN,
-          item_id: MOCK_PLAID_ITEM_ID,
-        },
+      mockClient.item.exchangePublicToken.mockResolvedValue({
+        access_token: MOCK_ACCESS_TOKEN,
+        item_id: MOCK_PLAID_ITEM_ID,
       });
 
-      mockClient.accountsGet.mockResolvedValue({
-        data: {
-          accounts: [mockPlaidAccount],
-          item: { institution_id: 'ins_1' },
-        },
+      mockClient.accounts.get.mockResolvedValue({
+        accounts: [mockPlaidAccount],
+        item: { institution_id: 'ins_1' },
       });
 
-      mockClient.institutionsGetById.mockResolvedValue({
-        data: { institution: { name: 'Test Bank' } },
-      });
+      mockClient.institutions.getById.mockResolvedValue({ institution: { name: 'Test Bank' } });
 
       // insert plaid item
       const plaidItemChain = mockQuery([mockPlaidItem]);
@@ -267,14 +256,10 @@ describe('PlaidService', () => {
     });
 
     it('should use metadata institution name if provided', async () => {
-      mockClient.itemPublicTokenExchange.mockResolvedValue({
-        data: { access_token: 'at', item_id: 'it' },
-      });
-      mockClient.accountsGet.mockResolvedValue({
-        data: {
-          accounts: [mockPlaidAccount],
-          item: { institution_id: null },
-        },
+      mockClient.item.exchangePublicToken.mockResolvedValue({ access_token: 'at', item_id: 'it' });
+      mockClient.accounts.get.mockResolvedValue({
+        accounts: [mockPlaidAccount],
+        item: { institution_id: null },
       });
 
       const insertChain = mockQuery([mockPlaidItem]);
@@ -292,16 +277,12 @@ describe('PlaidService', () => {
     });
 
     it('should handle institution lookup failure gracefully', async () => {
-      mockClient.itemPublicTokenExchange.mockResolvedValue({
-        data: { access_token: 'at', item_id: 'it' },
+      mockClient.item.exchangePublicToken.mockResolvedValue({ access_token: 'at', item_id: 'it' });
+      mockClient.accounts.get.mockResolvedValue({
+        accounts: [mockPlaidAccount],
+        item: { institution_id: 'ins_fail' },
       });
-      mockClient.accountsGet.mockResolvedValue({
-        data: {
-          accounts: [mockPlaidAccount],
-          item: { institution_id: 'ins_fail' },
-        },
-      });
-      mockClient.institutionsGetById.mockRejectedValue(new Error('Institution not found'));
+      mockClient.institutions.getById.mockRejectedValue(new Error('Institution not found'));
 
       mockDb.insert
         .mockReturnValueOnce(mockQuery([mockPlaidItem]))
@@ -314,19 +295,17 @@ describe('PlaidService', () => {
     });
 
     it('should throw BadRequestException for INVALID_INPUT error', async () => {
-      const axiosError = new AxiosError('Bad request', '400', undefined, undefined, {
-        data: {
+      const plaidError = new PlaidError({
+        message: 'Bad request',
+        statusCode: 400,
+        body: {
           error_type: 'INVALID_INPUT',
           error_code: 'INVALID_INPUT',
           error_message: 'public_token is invalid',
           display_message: 'Invalid token',
         },
-        status: 400,
-        statusText: 'Bad Request',
-        headers: {},
-        config: { headers: new AxiosHeaders() },
       });
-      mockClient.itemPublicTokenExchange.mockRejectedValue(axiosError);
+      mockClient.item.exchangePublicToken.mockRejectedValue(plaidError);
 
       await expect(service.exchangePublicToken(MOCK_USER_ID, 'bad-token')).rejects.toThrow(
         BadRequestException,
@@ -346,14 +325,12 @@ describe('PlaidService', () => {
         .mockReturnValueOnce(mockQuery([])) // upsert check for added (not existing)
         .mockReturnValueOnce(mockQuery([{ id: 'existing-tx', categorizationSource: 'plaid' }])); // upsert check for modified (existing)
 
-      mockClient.transactionsSync.mockResolvedValue({
-        data: {
-          added: [mockPlaidTransaction],
-          modified: [{ ...mockPlaidTransaction, transaction_id: 'plaid-tx-2', amount: 50 }],
-          removed: [{ transaction_id: 'plaid-tx-removed' }],
-          next_cursor: 'cursor-abc',
-          has_more: false,
-        },
+      mockClient.transactions.sync.mockResolvedValue({
+        added: [mockPlaidTransaction],
+        modified: [{ ...mockPlaidTransaction, transaction_id: 'plaid-tx-2', amount: 50 }],
+        removed: [{ transaction_id: 'plaid-tx-removed' }],
+        next_cursor: 'cursor-abc',
+        has_more: false,
       });
 
       // insert new transaction
@@ -380,25 +357,21 @@ describe('PlaidService', () => {
         .mockReturnValueOnce(mockQuery([])); // second tx upsert check
 
       // Page 1
-      mockClient.transactionsSync.mockResolvedValueOnce({
-        data: {
-          added: [mockPlaidTransaction],
-          modified: [],
-          removed: [],
-          next_cursor: 'cursor-1',
-          has_more: true,
-        },
+      mockClient.transactions.sync.mockResolvedValueOnce({
+        added: [mockPlaidTransaction],
+        modified: [],
+        removed: [],
+        next_cursor: 'cursor-1',
+        has_more: true,
       });
 
       // Page 2
-      mockClient.transactionsSync.mockResolvedValueOnce({
-        data: {
-          added: [{ ...mockPlaidTransaction, transaction_id: 'plaid-tx-page2' }],
-          modified: [],
-          removed: [],
-          next_cursor: 'cursor-2',
-          has_more: false,
-        },
+      mockClient.transactions.sync.mockResolvedValueOnce({
+        added: [{ ...mockPlaidTransaction, transaction_id: 'plaid-tx-page2' }],
+        modified: [],
+        removed: [],
+        next_cursor: 'cursor-2',
+        has_more: false,
       });
 
       mockDb.insert
@@ -409,7 +382,7 @@ describe('PlaidService', () => {
       const stats = await service.syncTransactions(MOCK_ITEM_ID);
 
       expect(stats.added).toBe(2);
-      expect(mockClient.transactionsSync).toHaveBeenCalledTimes(2);
+      expect(mockClient.transactions.sync).toHaveBeenCalledTimes(2);
     });
 
     it('should persist cursor after successful sync', async () => {
@@ -417,14 +390,12 @@ describe('PlaidService', () => {
         .mockReturnValueOnce(mockQuery([mockPlaidItem]))
         .mockReturnValueOnce(mockQuery([])); // no accounts
 
-      mockClient.transactionsSync.mockResolvedValue({
-        data: {
-          added: [],
-          modified: [],
-          removed: [],
-          next_cursor: 'final-cursor',
-          has_more: false,
-        },
+      mockClient.transactions.sync.mockResolvedValue({
+        added: [],
+        modified: [],
+        removed: [],
+        next_cursor: 'final-cursor',
+        has_more: false,
       });
 
       const updateChain = mockQuery(undefined);
@@ -442,14 +413,12 @@ describe('PlaidService', () => {
         .mockReturnValueOnce(mockQuery([mockPlaidItem]))
         .mockReturnValueOnce(mockQuery([])); // empty account map
 
-      mockClient.transactionsSync.mockResolvedValue({
-        data: {
-          added: [mockPlaidTransaction],
-          modified: [],
-          removed: [],
-          next_cursor: 'c',
-          has_more: false,
-        },
+      mockClient.transactions.sync.mockResolvedValue({
+        added: [mockPlaidTransaction],
+        modified: [],
+        removed: [],
+        next_cursor: 'c',
+        has_more: false,
       });
 
       mockDb.update.mockReturnValueOnce(mockQuery(undefined));
@@ -466,14 +435,12 @@ describe('PlaidService', () => {
         .mockReturnValueOnce(mockQuery([{ id: 'acct-internal-1', plaidAccountId: 'plaid-acct-1' }]))
         .mockReturnValueOnce(mockQuery([{ id: 'existing-tx', categorizationSource: 'user' }]));
 
-      mockClient.transactionsSync.mockResolvedValue({
-        data: {
-          added: [],
-          modified: [mockPlaidTransaction],
-          removed: [],
-          next_cursor: 'c',
-          has_more: false,
-        },
+      mockClient.transactions.sync.mockResolvedValue({
+        added: [],
+        modified: [mockPlaidTransaction],
+        removed: [],
+        next_cursor: 'c',
+        has_more: false,
       });
 
       const updateTxChain = mockQuery(undefined);
@@ -499,18 +466,16 @@ describe('PlaidService', () => {
         .mockReturnValueOnce(mockQuery([mockPlaidItem]))
         .mockReturnValueOnce(mockQuery([]));
 
-      const axiosError = new AxiosError('Login required', '400', undefined, undefined, {
-        data: {
+      const plaidError = new PlaidError({
+        message: 'Login required',
+        statusCode: 400,
+        body: {
           error_type: 'ITEM_ERROR',
           error_code: 'ITEM_LOGIN_REQUIRED',
           error_message: 'the login details of this item have changed',
         },
-        status: 400,
-        statusText: 'Bad Request',
-        headers: {},
-        config: { headers: new AxiosHeaders() },
       });
-      mockClient.transactionsSync.mockRejectedValue(axiosError);
+      mockClient.transactions.sync.mockRejectedValue(plaidError);
 
       const updateChain = mockQuery(undefined);
       mockDb.update.mockReturnValueOnce(updateChain);
@@ -535,9 +500,7 @@ describe('PlaidService', () => {
         .mockReturnValueOnce(mockQuery([mockPlaidItem])) // getItemById
         .mockReturnValueOnce(mockQuery([{ id: 'existing-acct' }])); // existing account
 
-      mockClient.accountsGet.mockResolvedValue({
-        data: { accounts: [mockPlaidAccount] },
-      });
+      mockClient.accounts.get.mockResolvedValue({ accounts: [mockPlaidAccount] });
 
       mockDb.update.mockReturnValueOnce(mockQuery(undefined));
 
@@ -552,9 +515,7 @@ describe('PlaidService', () => {
         .mockReturnValueOnce(mockQuery([mockPlaidItem]))
         .mockReturnValueOnce(mockQuery([])); // no existing account
 
-      mockClient.accountsGet.mockResolvedValue({
-        data: { accounts: [mockPlaidAccount] },
-      });
+      mockClient.accounts.get.mockResolvedValue({ accounts: [mockPlaidAccount] });
 
       mockDb.insert.mockReturnValueOnce(mockQuery(undefined));
 
@@ -585,14 +546,12 @@ describe('PlaidService', () => {
       // account map
       mockDb.select.mockReturnValueOnce(mockQuery([]));
 
-      mockClient.transactionsSync.mockResolvedValue({
-        data: {
-          added: [],
-          modified: [],
-          removed: [],
-          next_cursor: 'c',
-          has_more: false,
-        },
+      mockClient.transactions.sync.mockResolvedValue({
+        added: [],
+        modified: [],
+        removed: [],
+        next_cursor: 'c',
+        has_more: false,
       });
 
       mockDb.update.mockReturnValueOnce(mockQuery(undefined));
@@ -707,14 +666,14 @@ describe('PlaidService', () => {
   describe('removeItem', () => {
     it('should remove item at Plaid and delete local records', async () => {
       mockDb.select.mockReturnValueOnce(mockQuery([mockPlaidItem]));
-      mockClient.itemRemove.mockResolvedValue({ data: {} });
+      mockClient.item.remove.mockResolvedValue({});
       mockDb.delete
         .mockReturnValueOnce(mockQuery(undefined)) // delete accounts
         .mockReturnValueOnce(mockQuery(undefined)); // delete plaid item
 
       await service.removeItem(MOCK_USER_ID, MOCK_ITEM_ID);
 
-      expect(mockClient.itemRemove).toHaveBeenCalledWith({
+      expect(mockClient.item.remove).toHaveBeenCalledWith({
         access_token: MOCK_ACCESS_TOKEN,
       });
       expect(mockDb.delete).toHaveBeenCalledTimes(2);
@@ -730,7 +689,7 @@ describe('PlaidService', () => {
 
     it('should still delete local records if Plaid API removal fails', async () => {
       mockDb.select.mockReturnValueOnce(mockQuery([mockPlaidItem]));
-      mockClient.itemRemove.mockRejectedValue(new Error('Plaid unreachable'));
+      mockClient.item.remove.mockRejectedValue(new Error('Plaid unreachable'));
       mockDb.delete
         .mockReturnValueOnce(mockQuery(undefined))
         .mockReturnValueOnce(mockQuery(undefined));
@@ -757,17 +716,15 @@ describe('PlaidService', () => {
     it('should fetch and update balances for all accounts', async () => {
       mockDb.select.mockReturnValueOnce(mockQuery([mockPlaidItem]));
 
-      mockClient.accountsGet.mockResolvedValue({
-        data: {
-          accounts: [
-            mockPlaidAccount,
-            {
-              ...mockPlaidAccount,
-              account_id: 'plaid-acct-2',
-              balances: { current: 15000, available: 15000, limit: null, iso_currency_code: 'USD' },
-            },
-          ],
-        },
+      mockClient.accounts.get.mockResolvedValue({
+        accounts: [
+          mockPlaidAccount,
+          {
+            ...mockPlaidAccount,
+            account_id: 'plaid-acct-2',
+            balances: { current: 15000, available: 15000, limit: null, iso_currency_code: 'USD' },
+          },
+        ],
       });
 
       mockDb.update
@@ -789,19 +746,17 @@ describe('PlaidService', () => {
     it('should map rate limit errors to BadRequestException', async () => {
       mockDb.select.mockReturnValueOnce(mockQuery([mockPlaidItem]));
 
-      const axiosError = new AxiosError('Rate limited', '429', undefined, undefined, {
-        data: {
+      const plaidError = new PlaidError({
+        message: 'Rate limited',
+        statusCode: 429,
+        body: {
           error_type: 'RATE_LIMIT',
           error_code: 'RATE_LIMIT_EXCEEDED',
           error_message: 'Too many requests',
           display_message: 'Too many requests',
         },
-        status: 429,
-        statusText: 'Too Many Requests',
-        headers: {},
-        config: { headers: new AxiosHeaders() },
       });
-      mockClient.accountsGet.mockRejectedValue(axiosError);
+      mockClient.accounts.get.mockRejectedValue(plaidError);
 
       mockDb.update.mockReturnValueOnce(mockQuery(undefined)); // updateItemStatusOnError
 
@@ -850,17 +805,15 @@ describe('PlaidService', () => {
   // =========================================================================
   describe('error handling', () => {
     it('should map INSTITUTION_NOT_RESPONDING to user-friendly error', async () => {
-      mockClient.linkTokenCreate.mockRejectedValue(
-        new AxiosError('timeout', '500', undefined, undefined, {
-          data: {
+      mockClient.link.createToken.mockRejectedValue(
+        new PlaidError({
+          message: 'timeout',
+          statusCode: 500,
+          body: {
             error_type: 'INSTITUTION_ERROR',
             error_code: 'INSTITUTION_NOT_RESPONDING',
             error_message: 'Institution not responding',
           },
-          status: 500,
-          statusText: 'Server Error',
-          headers: {},
-          config: { headers: new AxiosHeaders() },
         }),
       );
 
@@ -870,17 +823,15 @@ describe('PlaidService', () => {
     });
 
     it('should map INSTITUTION_DOWN to user-friendly error', async () => {
-      mockClient.linkTokenCreate.mockRejectedValue(
-        new AxiosError('down', '500', undefined, undefined, {
-          data: {
+      mockClient.link.createToken.mockRejectedValue(
+        new PlaidError({
+          message: 'down',
+          statusCode: 500,
+          body: {
             error_type: 'INSTITUTION_ERROR',
             error_code: 'INSTITUTION_DOWN',
             error_message: 'Institution is down',
           },
-          status: 500,
-          statusText: 'Server Error',
-          headers: {},
-          config: { headers: new AxiosHeaders() },
         }),
       );
 
