@@ -1,0 +1,80 @@
+name: Expo SDK drift
+
+# Runs the full expo-doctor, including the dependency-version check that CI's
+# Mobile job skips because it reads Expo's live SDK version list. Drift is
+# reported in one issue that this workflow opens, updates and closes.
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: expo-drift
+  cancel-in-progress: false
+
+env:
+  BUN_VERSION: "1.4.2"
+  ISSUE_TITLE: "Expo SDK dependency drift (expo-doctor)"
+
+jobs:
+  expo-doctor:
+    name: Expo doctor (live SDK versions)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run expo-doctor
+        id: doctor
+        working-directory: packages/mobile
+        run: |
+          set +e
+          bun run check:expo > "$RUNNER_TEMP/doctor.txt" 2>&1
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/doctor.txt"
+
+      - name: Open, update or close the drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOCTOR_EXIT: ${{ steps.doctor.outputs.exit }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          number="$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" \
+            --json number,title --jq '[.[] | select(.title == $ENV.ISSUE_TITLE)][0].number // empty')"
+
+          if [ "$DOCTOR_EXIT" = "0" ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "expo-doctor passes again: $RUN_URL"
+            fi
+            exit 0
+          fi
+
+          {
+            echo "The scheduled expo-doctor run found installed packages that differ from the versions Expo now expects for this SDK."
+            echo "CI's Mobile job skips this check, so PRs stay green; update the pins once the packages clear the minimum release age in \`bunfig.toml\`."
+            echo
+            echo "Latest run: $RUN_URL"
+            echo
+            echo '```'
+            sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/doctor.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body-file "$RUNNER_TEMP/body.md"
+          fi
