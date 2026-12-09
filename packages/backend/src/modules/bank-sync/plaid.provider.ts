@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Configuration, PlaidApi, PlaidEnvironments, Products, CountryCode } from 'plaid';
+import { Plaid, PlaidClient, PlaidEnvironment } from 'plaid';
 import * as jose from 'jose';
 import { createHash } from 'crypto';
 import type {
@@ -22,31 +22,33 @@ import type {
   ExchangeResult as BankSyncExchangeResult,
 } from './bank-sync.interface';
 
+/** Narrows a caller-supplied string to a member of a Plaid enum, rejecting unknown values. */
+export function toPlaidEnum<T extends string>(members: Record<string, T>, value: string): T {
+  const member = Object.values(members).find((m) => m === value);
+  if (member === undefined) {
+    throw new Error(`Unsupported Plaid value: ${value}`);
+  }
+  return member;
+}
+
 @Injectable()
 export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
   readonly name = 'plaid' as const;
 
   private readonly logger = new Logger(PlaidProvider.name);
-  private _client: PlaidApi;
+  private _client: PlaidClient;
 
-  get client(): PlaidApi {
+  get client(): PlaidClient {
     return this._client;
   }
 
   constructor(private configService: ConfigService) {
     const env = this.configService.get<string>('PLAID_ENV', 'sandbox');
-    const configuration = new Configuration({
-      basePath:
-        PlaidEnvironments[env as keyof typeof PlaidEnvironments] || PlaidEnvironments.sandbox,
-      baseOptions: {
-        headers: {
-          'PLAID-CLIENT-ID': this.configService.get<string>('PLAID_CLIENT_ID', ''),
-          'PLAID-SECRET': this.configService.get<string>('PLAID_SECRET', ''),
-        },
-      },
+    this._client = new PlaidClient({
+      environment: env === 'production' ? PlaidEnvironment.Production : PlaidEnvironment.Sandbox,
+      clientId: this.configService.get<string>('PLAID_CLIENT_ID', ''),
+      secret: this.configService.get<string>('PLAID_SECRET', ''),
     });
-
-    this._client = new PlaidApi(configuration);
   }
 
   // ---------------------------------------------------------------------------
@@ -54,10 +56,14 @@ export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
   // ---------------------------------------------------------------------------
 
   async createLinkToken(userId: string, options?: LinkTokenOptions): Promise<LinkTokenResult> {
-    const products = (options?.products ?? ['transactions']).map((p) => p as Products);
-    const countryCodes = (options?.countryCodes ?? ['US']).map((c) => c as CountryCode);
+    const products = (options?.products ?? ['transactions']).map((p) =>
+      toPlaidEnum(Plaid.Products, p),
+    );
+    const countryCodes = (options?.countryCodes ?? ['US']).map((c) =>
+      toPlaidEnum(Plaid.CountryCode, c),
+    );
 
-    const response = await this._client.linkTokenCreate({
+    const response = await this._client.link.createToken({
       user: { client_user_id: userId },
       client_name: 'FinanceOwl',
       products,
@@ -69,43 +75,43 @@ export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
     });
 
     return {
-      linkToken: response.data.link_token,
-      expiration: response.data.expiration,
+      linkToken: response.link_token,
+      expiration: response.expiration,
       provider: 'plaid',
     };
   }
 
   async exchangeToken(publicToken: string): Promise<ExchangeResult> {
-    const exchangeResponse = await this._client.itemPublicTokenExchange({
+    const exchangeResponse = await this._client.item.exchangePublicToken({
       public_token: publicToken,
     });
 
-    const accessToken = exchangeResponse.data.access_token;
-    const itemId = exchangeResponse.data.item_id;
+    const accessToken = exchangeResponse.access_token;
+    const itemId = exchangeResponse.item_id;
 
     // Get accounts
-    const accountsResponse = await this._client.accountsGet({
+    const accountsResponse = await this._client.accounts.get({
       access_token: accessToken,
     });
 
     // Get institution info
-    const item = accountsResponse.data.item;
+    const item = accountsResponse.item;
     let institutionName: string | null = null;
     const institutionId: string | null = item.institution_id ?? null;
 
     if (institutionId) {
       try {
-        const instResponse = await this._client.institutionsGetById({
+        const instResponse = await this._client.institutions.getById({
           institution_id: institutionId,
-          country_codes: [CountryCode.Us],
+          country_codes: [Plaid.CountryCode.Us],
         });
-        institutionName = instResponse.data.institution.name;
+        institutionName = instResponse.institution.name;
       } catch (e) {
         this.logger.warn(`Failed to get institution name for ${institutionId}`);
       }
     }
 
-    const accounts: AggregatorAccount[] = accountsResponse.data.accounts.map((acct) => ({
+    const accounts: AggregatorAccount[] = accountsResponse.accounts.map((acct) => ({
       externalId: acct.account_id,
       name: acct.name,
       officialName: acct.official_name ?? null,
@@ -129,11 +135,11 @@ export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
   }
 
   async getAccounts(accessToken: string): Promise<AggregatorAccount[]> {
-    const response = await this._client.accountsGet({
+    const response = await this._client.accounts.get({
       access_token: accessToken,
     });
 
-    return response.data.accounts.map((acct) => ({
+    return response.accounts.map((acct) => ({
       externalId: acct.account_id,
       name: acct.name,
       officialName: acct.official_name ?? null,
@@ -153,38 +159,28 @@ export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
     endDate: string,
   ): Promise<AggregatorTransaction[]> {
     const transactions: AggregatorTransaction[] = [];
-    let offset = 0;
-    const count = 500;
-    let totalTransactions = 0;
+    const page = await this._client.transactions.get({
+      access_token: accessToken,
+      start_date: startDate,
+      end_date: endDate,
+      options: { count: 500 },
+    });
 
-    do {
-      const response = await this._client.transactionsGet({
-        access_token: accessToken,
-        start_date: startDate,
-        end_date: endDate,
-        options: { count, offset },
+    for await (const tx of page) {
+      transactions.push({
+        externalId: tx.transaction_id,
+        accountExternalId: tx.account_id,
+        amount: tx.amount,
+        name: tx.name,
+        merchantName: tx.merchant_name ?? null,
+        description: tx.original_description ?? null,
+        date: tx.date,
+        authorizedDate: tx.authorized_date ?? null,
+        pending: tx.pending,
+        category: tx.category?.join(', ') ?? null,
+        personalFinanceCategory: tx.personal_finance_category?.primary ?? null,
       });
-
-      totalTransactions = response.data.total_transactions;
-
-      for (const tx of response.data.transactions) {
-        transactions.push({
-          externalId: tx.transaction_id,
-          accountExternalId: tx.account_id,
-          amount: tx.amount,
-          name: tx.name,
-          merchantName: tx.merchant_name ?? null,
-          description: tx.original_description ?? null,
-          date: tx.date,
-          authorizedDate: tx.authorized_date ?? null,
-          pending: tx.pending,
-          category: tx.category?.join(', ') ?? null,
-          personalFinanceCategory: tx.personal_finance_category?.primary ?? null,
-        });
-      }
-
-      offset += response.data.transactions.length;
-    } while (offset < totalTransactions);
+    }
 
     return transactions;
   }
@@ -193,12 +189,10 @@ export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
     accessToken: string,
     cursor?: string | null,
   ): Promise<TransactionSyncResult> {
-    const response = await this._client.transactionsSync({
+    const data = await this._client.transactions.sync({
       access_token: accessToken,
       cursor: cursor ?? undefined,
     });
-
-    const data = response.data;
 
     return {
       added: data.added.map((tx) => ({
@@ -227,20 +221,20 @@ export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
         category: tx.category?.join(', ') ?? null,
         personalFinanceCategory: tx.personal_finance_category?.primary ?? null,
       })),
-      removed: data.removed.map((r) => r.transaction_id!).filter(Boolean),
+      removed: data.removed.map((r) => r.transaction_id),
       cursor: data.next_cursor,
       hasMore: data.has_more,
     };
   }
 
   async getInvestmentHoldings(accessToken: string): Promise<AggregatorHolding[]> {
-    const response = await this._client.investmentsHoldingsGet({
+    const response = await this._client.investments.getHoldings({
       access_token: accessToken,
     });
 
-    const securities = new Map(response.data.securities.map((s) => [s.security_id, s]));
+    const securities = new Map(response.securities.map((s) => [s.security_id, s]));
 
-    return response.data.holdings.map((h) => {
+    return response.holdings.map((h) => {
       const security = securities.get(h.security_id);
       return {
         externalId: h.security_id,
@@ -257,13 +251,13 @@ export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
   }
 
   async getInstitution(institutionId: string): Promise<InstitutionInfo> {
-    const response = await this._client.institutionsGetById({
+    const response = await this._client.institutions.getById({
       institution_id: institutionId,
-      country_codes: [CountryCode.Us],
+      country_codes: [Plaid.CountryCode.Us],
       options: { include_optional_metadata: true },
     });
 
-    const inst = response.data.institution;
+    const inst = response.institution;
     return {
       institutionId: inst.institution_id,
       name: inst.name,
@@ -275,18 +269,18 @@ export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
   }
 
   async removeConnection(accessToken: string): Promise<void> {
-    await this._client.itemRemove({ access_token: accessToken });
+    await this._client.item.remove({ access_token: accessToken });
   }
 
   async checkHealth(accessToken: string): Promise<ConnectionHealth> {
     try {
-      const response = await this._client.itemGet({
+      const response = await this._client.item.get({
         access_token: accessToken,
       });
 
-      const item = response.data.item;
-      const error = response.data.status?.transactions?.last_failed_update;
-      const lastSuccess = response.data.status?.transactions?.last_successful_update ?? null;
+      const item = response.item;
+      const error = response.status?.transactions?.last_failed_update;
+      const lastSuccess = response.status?.transactions?.last_successful_update ?? null;
 
       if (item.error) {
         return {
@@ -320,17 +314,17 @@ export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
   async createUpdateLinkToken(
     accessToken: string,
   ): Promise<{ linkToken: string; expiration: string }> {
-    const response = await this._client.linkTokenCreate({
+    const response = await this._client.link.createToken({
       user: { client_user_id: 'update' },
       client_name: 'FinanceOwl',
-      country_codes: [CountryCode.Us],
+      country_codes: [Plaid.CountryCode.Us],
       language: 'en',
       access_token: accessToken,
     });
 
     return {
-      linkToken: response.data.link_token,
-      expiration: response.data.expiration,
+      linkToken: response.link_token,
+      expiration: response.expiration,
     };
   }
 
@@ -392,10 +386,10 @@ export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
       }
 
       // Step 2: Fetch the verification key from Plaid using the key ID
-      const keyResponse = await this._client.webhookVerificationKeyGet({
+      const keyResponse = await this._client.webhook.getVerificationKey({
         key_id: kid,
       });
-      const plaidJwk = keyResponse.data.key;
+      const plaidJwk = keyResponse.key;
 
       // Step 3: Import the JWK for verification
       const publicKey = await jose.importJWK(

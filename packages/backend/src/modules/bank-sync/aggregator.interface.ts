@@ -122,7 +122,7 @@ export interface AggregatorHolding {
   securityId: string | null;
   securityName: string | null;
   securityTicker: string | null;
-  quantity: number;
+  quantity: number | null;
   costBasis: number | null;
   marketValue: number | null;
   currency: string;

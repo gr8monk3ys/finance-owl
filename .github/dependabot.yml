@@ -106,13 +106,6 @@ updates:
   - dependency-name: stripe
     update-types:
     - version-update:semver-major
-  # plaid 51 replaced the SDK: Configuration, PlaidApi, PlaidEnvironments,
-  # Products and CountryCode are no longer exported from 'plaid', and the
-  # 'plaid/legacy' types need node16 module resolution (#271, 2026-12-08; CI
-  # did not run on that PR). Migrate the three importing files, then remove.
-  - dependency-name: plaid
-    update-types:
-    - version-update:semver-major
 - package-ecosystem: npm
   directory: /packages/frontend
   schedule:

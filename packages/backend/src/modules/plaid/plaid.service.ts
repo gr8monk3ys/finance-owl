@@ -8,16 +8,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  Configuration,
-  PlaidApi,
-  PlaidEnvironments,
-  Products,
-  CountryCode,
-  type RemovedTransaction,
-  type Transaction as PlaidTransaction,
-} from 'plaid';
-import { AxiosError } from 'axios';
+import { Plaid, PlaidClient, PlaidEnvironment, PlaidError } from 'plaid';
 import { z } from 'zod';
 import { eq, and } from 'drizzle-orm';
 import { createHash } from 'crypto';
@@ -64,18 +55,19 @@ const plaidWebhookBodySchema = z.object({
 });
 type PlaidWebhookBody = z.infer<typeof plaidWebhookBodySchema>;
 
-/** Plaid API error shape (from AxiosError response data). */
-interface PlaidErrorData {
-  error_type?: string;
-  error_code?: string;
-  error_message?: string;
-  display_message?: string;
-}
+/** The Plaid error fields this service reads from a failed call's body. */
+const plaidErrorBodySchema = z.object({
+  error_type: z.string().nullish(),
+  error_code: z.string().nullish(),
+  error_message: z.string().nullish(),
+  display_message: z.string().nullish(),
+});
+type PlaidErrorBody = z.infer<typeof plaidErrorBodySchema>;
 
 @Injectable()
 export class PlaidService {
   private readonly logger = new Logger(PlaidService.name);
-  private readonly client: PlaidApi;
+  private readonly client: PlaidClient;
   private readonly webhookUrl: string | undefined;
 
   constructor(
@@ -84,18 +76,11 @@ export class PlaidService {
     private cryptoService: CryptoService,
   ) {
     const env = this.configService.get<string>('PLAID_ENV', 'sandbox');
-    const configuration = new Configuration({
-      basePath:
-        PlaidEnvironments[env as keyof typeof PlaidEnvironments] || PlaidEnvironments.sandbox,
-      baseOptions: {
-        headers: {
-          'PLAID-CLIENT-ID': this.configService.get<string>('PLAID_CLIENT_ID', ''),
-          'PLAID-SECRET': this.configService.get<string>('PLAID_SECRET', ''),
-        },
-      },
+    this.client = new PlaidClient({
+      environment: env === 'production' ? PlaidEnvironment.Production : PlaidEnvironment.Sandbox,
+      clientId: this.configService.get<string>('PLAID_CLIENT_ID', ''),
+      secret: this.configService.get<string>('PLAID_SECRET', ''),
     });
-
-    this.client = new PlaidApi(configuration);
     this.webhookUrl = this.configService.get<string>('PLAID_WEBHOOK_URL');
   }
 
@@ -112,18 +97,18 @@ export class PlaidService {
     expiration: string;
   }> {
     try {
-      const response = await this.client.linkTokenCreate({
+      const response = await this.client.link.createToken({
         user: { client_user_id: userId },
         client_name: 'FinanceOwl',
-        products: [Products.Transactions],
-        country_codes: [CountryCode.Us],
+        products: [Plaid.Products.Transactions],
+        country_codes: [Plaid.CountryCode.Us],
         language: 'en',
         webhook: this.webhookUrl,
       });
 
       return {
-        linkToken: response.data.link_token,
-        expiration: response.data.expiration,
+        linkToken: response.link_token,
+        expiration: response.expiration,
       };
     } catch (error) {
       throw this.handlePlaidError(error, 'createLinkToken');
@@ -149,30 +134,30 @@ export class PlaidService {
   async exchangePublicToken(userId: string, publicToken: string, metadata?: PlaidLinkMetadata) {
     try {
       // Step 1: Exchange for access token
-      const exchangeResponse = await this.client.itemPublicTokenExchange({
+      const exchangeResponse = await this.client.item.exchangePublicToken({
         public_token: publicToken,
       });
 
-      const accessToken = exchangeResponse.data.access_token;
-      const plaidItemId = exchangeResponse.data.item_id;
+      const accessToken = exchangeResponse.access_token;
+      const plaidItemId = exchangeResponse.item_id;
 
       // Step 2: Fetch accounts from Plaid
-      const accountsResponse = await this.client.accountsGet({
+      const accountsResponse = await this.client.accounts.get({
         access_token: accessToken,
       });
 
       // Step 3: Resolve institution info
-      const item = accountsResponse.data.item;
+      const item = accountsResponse.item;
       const institutionId = item.institution_id ?? metadata?.institution?.institution_id ?? null;
       let institutionName = metadata?.institution?.name ?? null;
 
       if (institutionId && !institutionName) {
         try {
-          const instResponse = await this.client.institutionsGetById({
+          const instResponse = await this.client.institutions.getById({
             institution_id: institutionId,
-            country_codes: [CountryCode.Us],
+            country_codes: [Plaid.CountryCode.Us],
           });
-          institutionName = instResponse.data.institution.name;
+          institutionName = instResponse.institution.name;
         } catch {
           this.logger.warn(`Failed to fetch institution name for ${institutionId}`);
         }
@@ -197,7 +182,7 @@ export class PlaidService {
 
       // Step 5: Upsert accounts
       const createdAccounts = [];
-      for (const acct of accountsResponse.data.accounts) {
+      for (const acct of accountsResponse.accounts) {
         const created = firstRow(
           await this.db
             .insert(schema.accounts)
@@ -277,13 +262,11 @@ export class PlaidService {
 
     try {
       while (hasMore) {
-        const response = await this.client.transactionsSync({
+        const data = await this.client.transactions.sync({
           access_token: accessToken,
           cursor: cursor ?? undefined,
           count: 500,
         });
-
-        const data = response.data;
 
         // Process added transactions
         for (const tx of data.added) {
@@ -306,7 +289,7 @@ export class PlaidService {
 
         // Process removed transactions
         for (const removed of data.removed) {
-          const txId = (removed as RemovedTransaction).transaction_id;
+          const txId = removed.transaction_id;
           if (txId) {
             await this.db
               .delete(schema.transactions)
@@ -367,11 +350,11 @@ export class PlaidService {
     const accessToken = this.cryptoService.decrypt(item.accessToken);
 
     try {
-      const response = await this.client.accountsGet({
+      const response = await this.client.accounts.get({
         access_token: accessToken,
       });
 
-      for (const acct of response.data.accounts) {
+      for (const acct of response.accounts) {
         // Check if account already exists
         const [existing] = await this.db
           .select({ id: schema.accounts.id })
@@ -420,7 +403,7 @@ export class PlaidService {
         }
       }
 
-      return { synced: response.data.accounts.length };
+      return { synced: response.accounts.length };
     } catch (error) {
       await this.updateItemStatusOnError(itemId, error);
       throw this.handlePlaidError(error, 'syncAccounts');
@@ -514,7 +497,7 @@ export class PlaidService {
     // Revoke access at Plaid (best-effort; don't fail if Plaid is unreachable)
     try {
       const accessToken = this.cryptoService.decrypt(item.accessToken);
-      await this.client.itemRemove({ access_token: accessToken });
+      await this.client.item.remove({ access_token: accessToken });
     } catch (error) {
       this.logger.warn(
         `Failed to remove item at Plaid (may already be revoked): ${
@@ -545,11 +528,11 @@ export class PlaidService {
     const accessToken = this.cryptoService.decrypt(item.accessToken);
 
     try {
-      const response = await this.client.accountsGet({
+      const response = await this.client.accounts.get({
         access_token: accessToken,
       });
 
-      for (const acct of response.data.accounts) {
+      for (const acct of response.accounts) {
         await this.db
           .update(schema.accounts)
           .set({
@@ -566,7 +549,7 @@ export class PlaidService {
           );
       }
 
-      return { refreshed: response.data.accounts.length };
+      return { refreshed: response.accounts.length };
     } catch (error) {
       await this.updateItemStatusOnError(itemId, error);
       throw this.handlePlaidError(error, 'refreshBalances');
@@ -728,10 +711,10 @@ export class PlaidService {
       }
 
       // Fetch verification key from Plaid
-      const keyResponse = await this.client.webhookVerificationKeyGet({
+      const keyResponse = await this.client.webhook.getVerificationKey({
         key_id: kid,
       });
-      const plaidJwk = keyResponse.data.key;
+      const plaidJwk = keyResponse.key;
 
       // Import JWK for verification
       const publicKey = await jose.importJWK(
@@ -791,7 +774,7 @@ export class PlaidService {
   private async upsertTransaction(
     userId: string,
     accountId: string,
-    tx: PlaidTransaction,
+    tx: Plaid.Transaction,
   ): Promise<void> {
     const [existing] = await this.db
       .select({
@@ -889,9 +872,9 @@ export class PlaidService {
           updatedAt: new Date(),
         })
         .where(eq(schema.plaidItems.id, itemId));
-    } else if (error instanceof AxiosError && error.response?.data) {
-      const data = error.response.data as PlaidErrorData;
-      if (data.error_code) {
+    } else {
+      const data = this.plaidErrorBody(error);
+      if (data?.error_code) {
         await this.db
           .update(schema.plaidItems)
           .set({
@@ -904,17 +887,19 @@ export class PlaidService {
     }
   }
 
+  private plaidErrorBody(error: unknown): PlaidErrorBody | null {
+    if (!(error instanceof PlaidError)) return null;
+    const parsed = plaidErrorBodySchema.safeParse(error.body);
+    return parsed.success ? parsed.data : null;
+  }
+
   private isPlaidError(error: unknown, errorCode: string): boolean {
-    if (error instanceof AxiosError && error.response?.data) {
-      const data = error.response.data as PlaidErrorData;
-      return data.error_code === errorCode;
-    }
-    return false;
+    return this.plaidErrorBody(error)?.error_code === errorCode;
   }
 
   private handlePlaidError(error: unknown, context: string): Error {
-    if (error instanceof AxiosError && error.response?.data) {
-      const data = error.response.data as PlaidErrorData;
+    const data = this.plaidErrorBody(error);
+    if (data) {
       const code = data.error_code ?? 'UNKNOWN';
       const message = data.display_message || data.error_message || 'Unknown Plaid error';
 

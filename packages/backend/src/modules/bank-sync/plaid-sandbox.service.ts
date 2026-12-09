@@ -1,7 +1,7 @@
 import { Injectable, Logger, ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PlaidProvider } from './plaid.provider';
-import { Products, SandboxItemFireWebhookRequestWebhookCodeEnum } from 'plaid';
+import { PlaidProvider, toPlaidEnum } from './plaid.provider';
+import { Plaid } from 'plaid';
 
 /**
  * Sandbox-only helpers for testing the full Plaid integration flow
@@ -45,11 +45,13 @@ export class PlaidSandboxService {
     this.assertSandbox();
 
     const institutionId = options?.institutionId ?? 'ins_109508';
-    const products = (options?.products ?? ['transactions']).map((p) => p as Products);
+    const products = (options?.products ?? ['transactions']).map((p) =>
+      toPlaidEnum(Plaid.Products, p),
+    );
 
     this.logger.log(`Creating sandbox public token for institution ${institutionId}`);
 
-    const response = await this.plaidProvider.client.sandboxPublicTokenCreate({
+    const response = await this.plaidProvider.client.sandbox.createPublicToken({
       institution_id: institutionId,
       initial_products: products,
       options: {
@@ -58,7 +60,7 @@ export class PlaidSandboxService {
     });
 
     return {
-      publicToken: response.data.public_token,
+      publicToken: response.public_token,
       institutionId,
     };
   }
@@ -69,15 +71,15 @@ export class PlaidSandboxService {
    */
   async fireSandboxWebhook(
     accessToken: string,
-    webhookCode?: SandboxItemFireWebhookRequestWebhookCodeEnum,
+    webhookCode?: Plaid.SandboxItemFireWebhookRequest.WebhookCode,
   ): Promise<{ fired: boolean }> {
     this.assertSandbox();
 
-    const code = webhookCode ?? SandboxItemFireWebhookRequestWebhookCodeEnum.DefaultUpdate;
+    const code = webhookCode ?? Plaid.SandboxItemFireWebhookRequest.WebhookCode.DefaultUpdate;
 
     this.logger.log(`Firing sandbox webhook: ${code}`);
 
-    await this.plaidProvider.client.sandboxItemFireWebhook({
+    await this.plaidProvider.client.sandbox.fireItemWebhook({
       access_token: accessToken,
       webhook_code: code,
     });
@@ -94,7 +96,7 @@ export class PlaidSandboxService {
 
     this.logger.log('Resetting sandbox item login');
 
-    await this.plaidProvider.client.sandboxItemResetLogin({
+    await this.plaidProvider.client.sandbox.resetItemLogin({
       access_token: accessToken,
     });
 
