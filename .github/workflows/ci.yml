@@ -406,7 +406,12 @@ jobs:
       - name: Lint mobile app
         run: bun run --filter @finance-owl/mobile lint
 
+      # The SDK version-list check compares against api.expo.dev, so it fails
+      # when Expo publishes patches without any change here; expo-drift.yml
+      # runs it on a schedule instead.
       - name: Validate Expo configuration
+        env:
+          EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: "1"
         run: bun run --filter @finance-owl/mobile check:expo
 
       - name: Export iOS bundle
