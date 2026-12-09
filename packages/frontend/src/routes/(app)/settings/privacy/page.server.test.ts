@@ -38,7 +38,7 @@ describe('privacy page server', () => {
     } as never);
 
     expect(result).toEqual({ success: true, message: 'Deletion request submitted' });
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(url).toMatch(/\/api\/account\/delete$/);
     expect(init.method).toBe('POST');
     expect(JSON.parse(init.body)).toEqual({ reason: 'Moving to another app' });

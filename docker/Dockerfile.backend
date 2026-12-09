@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.4-debian AS base
+FROM oven/bun:1.4.5-debian AS base
 WORKDIR /app
 
 # Install dependencies
@@ -15,7 +15,9 @@ COPY packages/frontend/package.json packages/frontend/
 COPY packages/mobile/package.json packages/mobile/
 # --filter keeps mobile's React Native tree out of the image; the workspace
 # manifests above still have to be present for the lockfile to be honoured.
-RUN bun install --frozen-lockfile --filter @finance-owl/backend --filter @finance-owl/shared
+# --linker isolated: bunfig.toml defaults to hoisted for the Expo app; the
+# image keeps the per-package node_modules layout it is built around.
+RUN bun install --frozen-lockfile --linker isolated --filter @finance-owl/backend --filter @finance-owl/shared
 
 # Build shared first — the backend resolves @finance-owl/shared through its
 # dist/ output, so building the backend alone fails to typecheck.
@@ -30,7 +32,7 @@ COPY packages/backend packages/backend/
 RUN bun run --filter @finance-owl/backend build
 
 # Production
-FROM oven/bun:1.4.4-debian AS production
+FROM oven/bun:1.4.5-debian AS production
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 

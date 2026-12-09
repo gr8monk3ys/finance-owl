@@ -40,12 +40,6 @@ module.exports = () => {
     orientation: 'portrait',
     icon: './assets/icon.png',
     userInterfaceStyle: 'dark',
-    newArchEnabled: true,
-    splash: {
-      image: './assets/splash-icon.png',
-      resizeMode: 'contain',
-      backgroundColor: '#0f172a',
-    },
     ios: {
       supportsTablet: true,
       bundleIdentifier: 'com.financeowl.app',
@@ -62,7 +56,24 @@ module.exports = () => {
       package: 'com.financeowl.app',
       versionCode: 1,
     },
-    plugins: ['expo-router', 'expo-secure-store'],
+    // SDK 55+ runs on the New Architecture only (`newArchEnabled` is gone), and
+    // the top-level `splash` key is no longer read: the splash screen is set
+    // through the expo-splash-screen config plugin. The plugin draws a centred
+    // image on a solid colour (the Android 12+ splash model on both platforms),
+    // so it takes the app icon rather than the old full-screen splash-icon.png.
+    plugins: [
+      'expo-router',
+      'expo-secure-store',
+      [
+        'expo-splash-screen',
+        {
+          image: './assets/icon.png',
+          imageWidth: 200,
+          resizeMode: 'contain',
+          backgroundColor: '#0f172a',
+        },
+      ],
+    ],
     experiments: {
       typedRoutes: true,
     },

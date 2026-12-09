@@ -82,7 +82,7 @@ describe('dashboard page server', () => {
     expect(data.budgets).toEqual([]);
     expect(data.widgetLayout).toBeNull();
     expect(data.recentTransactions).toEqual([{ id: 'txn_1', name: 'Coffee', amount: 4.5 }]);
-    expect(String(mockApi.mock.calls[12][0])).toMatch(/\/api\/transactions\?limit=7$/);
+    expect(String(mockApi.mock.calls[12]?.[0])).toMatch(/\/api\/transactions\?limit=7$/);
     expect(mockApi).toHaveBeenCalledTimes(21);
   });
 

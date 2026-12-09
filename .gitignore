@@ -46,3 +46,4 @@ test-results/
 
 # Local Redis snapshots
 dump.rdb
+CLAUDE.local.md

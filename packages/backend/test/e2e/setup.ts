@@ -31,6 +31,8 @@ import { BudgetsService } from '@/modules/budgets/budgets.service';
 import { BudgetsController } from '@/modules/budgets/budgets.controller';
 import { AccountsService } from '@/modules/accounts/accounts.service';
 import { AccountsController } from '@/modules/accounts/accounts.controller';
+import { NotificationsService } from '@/modules/notifications/notifications.service';
+import { NotificationsController } from '@/modules/notifications/notifications.controller';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -119,6 +121,7 @@ export interface E2ETestContext {
   mockSplitService: any;
   mockBudgetsService: any;
   mockAccountsService: any;
+  mockNotificationsService: any;
 }
 
 /**
@@ -171,6 +174,10 @@ function createMockServices() {
       remove: vi.fn(),
       getNetWorth: vi.fn(),
     },
+    mockNotificationsService: {
+      getPreferences: vi.fn(),
+      updatePreferences: vi.fn(),
+    },
     mockCryptoService: {
       encrypt: vi.fn().mockReturnValue('encrypted'),
       decrypt: vi.fn().mockReturnValue('decrypted'),
@@ -214,12 +221,18 @@ export async function createE2EApp(): Promise<E2ETestContext> {
   // AiModule -> JobsModule -> BullMQ -> Redis dependency chain.
   // We provide mock services directly using explicit tokens.
   @Module({
-    controllers: [TransactionsController, BudgetsController, AccountsController],
+    controllers: [
+      TransactionsController,
+      BudgetsController,
+      AccountsController,
+      NotificationsController,
+    ],
     providers: [
       { provide: TransactionsService, useValue: mocks.mockTransactionsService },
       { provide: TransactionSplitService, useValue: mocks.mockSplitService },
       { provide: BudgetsService, useValue: mocks.mockBudgetsService },
       { provide: AccountsService, useValue: mocks.mockAccountsService },
+      { provide: NotificationsService, useValue: mocks.mockNotificationsService },
     ],
   })
   class TestControllersModule {}

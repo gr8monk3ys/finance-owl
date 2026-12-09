@@ -7,7 +7,7 @@ Privacy-first, self-hosted personal finance manager. A Bun workspace.
 | `packages/backend`  | NestJS, Drizzle, Postgres, Redis | Global `api` route prefix — health is `/api/health`            |
 | `packages/frontend` | SvelteKit                        | Playwright E2E lives in `packages/frontend/e2e`                |
 | `packages/shared`   | zod schemas                      | Intended as the frontend/backend contract                      |
-| `packages/mobile`   | Expo SDK 52 / React Native       | Pinned to the SDK; see the ignores in `.github/dependabot.yml` |
+| `packages/mobile`   | Expo SDK 58 / React Native       | Pinned to the SDK; see the ignores in `.github/dependabot.yml` |
 
 `ARCHITECTURE.md` has the full module map. `CONTRIBUTING.md` has the workflow.
 
@@ -42,7 +42,8 @@ is no pnpm or npm here. Turbo drives the cross-package tasks.
 bun install --frozen-lockfile
 bun run dev                                             # full local stack
 bun run build --filter='!@finance-owl/mobile'
-bun run lint                                            # also: typecheck, format:check
+bun run check                                           # format, lint, typecheck, test, depcruise
+bun run lint                                            # also: typecheck, format:check, depcruise
 bun run --filter @finance-owl/backend test --coverage
 bun run --filter @finance-owl/backend test:integration  # needs postgres + redis
 bun run --filter @finance-owl/frontend test:e2e         # needs a seeded db + the API up
