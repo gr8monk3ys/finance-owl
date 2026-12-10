@@ -35,6 +35,7 @@ const publicPathPrefixes = [
   '/terms',
   '/security',
   '/sitemap.xml',
+  '/robots.txt',
   '/.well-known',
 ];
 

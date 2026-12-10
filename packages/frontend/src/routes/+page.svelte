@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { publicRoutes } from '#lib/config/public.ts';
+  import { publicRoutes, publicSite } from '#lib/config/public.ts';
+  import { SITE_DESCRIPTION, canonicalOrigin, structuredData } from '#lib/seo.ts';
+  import { page } from '$app/state';
   import { PLANS, formatCurrency, type PlanTier } from '@finance-owl/shared';
 
   // The marketing copy here is bespoke, but the prices are not: read them
@@ -40,17 +42,24 @@
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   }
 
+  const TITLE = 'Finance Owl: private personal finance and budgeting app';
+
   // Mobile nav state
   let mobileNavOpen = $state(false);
   const currentYear = new Date().getFullYear();
 </script>
 
 <svelte:head>
-  <title>Finance Owl - Take Control of Your Money</title>
-  <meta
-    name="description"
-    content="Track spending, manage budgets, stay ahead of recurring bills, and build better money habits in one place. Start free."
-  />
+  <title>{TITLE}</title>
+  <meta name="description" content={SITE_DESCRIPTION} />
+  <meta property="og:title" content={TITLE} />
+  <meta property="og:description" content={SITE_DESCRIPTION} />
+  <meta name="twitter:title" content={TITLE} />
+  <meta name="twitter:description" content={SITE_DESCRIPTION} />
+  <!-- Static JSON from our own constants; "<" is escaped so no value can close the tag. -->
+  {@html `<script type="application/ld+json">${JSON.stringify(
+    structuredData(canonicalOrigin(publicSite.siteUrl, page.url)),
+  ).replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 
 <!-- =====================================================
@@ -981,6 +990,13 @@
           </a>
           <p class="mt-3 text-sm text-gray-400">
             Your personal finance command center for budgets, spending, and steadier money habits.
+          </p>
+          <p class="mt-2 text-sm text-gray-400">
+            Built by
+            <a
+              href="https://lscaturchio.xyz"
+              class="text-gray-300 underline transition hover:text-white">Lorenzo Scaturchio</a
+            >
           </p>
         </div>
 

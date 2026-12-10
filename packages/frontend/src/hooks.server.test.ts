@@ -47,6 +47,7 @@ describe('server auth hook', () => {
     '/terms',
     '/security',
     '/sitemap.xml',
+    '/robots.txt',
     '/.well-known/security.txt',
   ])('allows public route %s without a session', async (pathname) => {
     const event = createEvent(pathname);
