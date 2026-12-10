@@ -19,6 +19,7 @@ import BudgetCard from '../../src/components/BudgetCard';
 import { hapticFeedback } from '../../src/native';
 import { useAuthStore } from '../../src/stores/auth';
 import type { Budget, BudgetSummary, BudgetPeriod, Category } from '../../src/types';
+import { budgetStatusCounts } from '../../src/utils/budgets';
 import { formatCurrencyCompact } from '../../src/utils/format';
 import { colors, fontSize, fontWeight, borderRadius, spacing } from '../../src/utils/theme';
 
@@ -210,11 +211,7 @@ export default function BudgetsScreen() {
     }
   }
 
-  const onTrackCount = budgets.filter((budget) => budget.percentUsed < 80).length;
-  const nearLimitCount = budgets.filter(
-    (budget) => budget.percentUsed >= 80 && budget.percentUsed < 100,
-  ).length;
-  const overBudgetCount = budgets.filter((budget) => budget.percentUsed >= 100).length;
+  const status = summary ? budgetStatusCounts(summary) : null;
 
   function getChildCategories(parentId: string): Category[] {
     return sortedCategories.filter((category) => category.parentId === parentId);
@@ -301,7 +298,7 @@ export default function BudgetsScreen() {
           </View>
         )}
 
-        {summary && (
+        {summary && status && (
           <View style={styles.overallCard}>
             <View style={styles.overallHeader}>
               <Text style={styles.overallLabel}>Overall Progress</Text>
@@ -321,12 +318,14 @@ export default function BudgetsScreen() {
               />
             </View>
             <View style={styles.overallStats}>
-              {onTrackCount > 0 && <Text style={styles.statOnTrack}>{onTrackCount} on track</Text>}
-              {nearLimitCount > 0 && (
-                <Text style={styles.statNearLimit}>{nearLimitCount} near limit</Text>
+              {status.onTrack > 0 && (
+                <Text style={styles.statOnTrack}>{status.onTrack} on track</Text>
               )}
-              {overBudgetCount > 0 && (
-                <Text style={styles.statOverBudget}>{overBudgetCount} over budget</Text>
+              {status.atRisk > 0 && (
+                <Text style={styles.statNearLimit}>{status.atRisk} at risk</Text>
+              )}
+              {status.overBudget > 0 && (
+                <Text style={styles.statOverBudget}>{status.overBudget} over budget</Text>
               )}
             </View>
           </View>

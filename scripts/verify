@@ -12,4 +12,5 @@ bun run lint
 bun run typecheck
 bun run --filter @finance-owl/shared test
 bun run --filter @finance-owl/frontend test
+bun run --filter @finance-owl/mobile test
 bun run --filter @finance-owl/backend test --coverage

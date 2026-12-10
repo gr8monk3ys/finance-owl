@@ -6,7 +6,6 @@
  * backend comes back, delete its entry here and the links reappear.
  */
 const UNAVAILABLE_ROUTES = [
-  '/admin/tenants',
   '/advisor-sharing',
   '/ask',
   '/assets',
