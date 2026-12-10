@@ -21,6 +21,7 @@
     "submit:ios:ci": "npx eas-cli submit --platform ios --profile production --non-interactive",
     "testflight": "npx testflight",
     "lint": "eslint . --ext .ts,.tsx",
+    "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -14,7 +14,6 @@ import { useRouter } from 'expo-router';
 import { getNetWorth, listAccounts } from '../../src/api/accounts';
 import { listTransactions } from '../../src/api/transactions';
 import { listBudgets, getBudgetSummary } from '../../src/api/budgets';
-import client from '../../src/api/client';
 import { useAuthStore } from '../../src/stores/auth';
 import type {
   NetWorth,
@@ -22,12 +21,10 @@ import type {
   Transaction,
   Budget,
   BudgetSummary,
-  HealthScore,
   CategorySpending,
 } from '../../src/types';
 import AccountCard from '../../src/components/AccountCard';
 import TransactionItem from '../../src/components/TransactionItem';
-import HealthScoreCircle from '../../src/components/HealthScoreCircle';
 import SpendingChart from '../../src/components/SpendingChart';
 import { formatCurrency, formatCurrencyCompact } from '../../src/utils/format';
 import { colors, fontSize, fontWeight, borderRadius, spacing } from '../../src/utils/theme';
@@ -45,7 +42,6 @@ export default function DashboardScreen() {
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [budgetSummary, setBudgetSummary] = useState<BudgetSummary | null>(null);
-  const [healthScore, setHealthScore] = useState<HealthScore | null>(null);
   const [monthlySpending, setMonthlySpending] = useState(0);
   const [categorySpending, setCategorySpending] = useState<CategorySpending[]>([]);
 
@@ -79,7 +75,6 @@ export default function DashboardScreen() {
       setRecentTransactions([]);
       setBudgets([]);
       setBudgetSummary(null);
-      setHealthScore(null);
       setMonthlySpending(0);
       setCategorySpending([]);
       return;
@@ -103,14 +98,6 @@ export default function DashboardScreen() {
       setBudgets(budgetList);
       setBudgetSummary(summary);
 
-      // Fetch health score separately (optional endpoint)
-      try {
-        const { data: score } = await client.get<HealthScore>('/financial-health/score');
-        setHealthScore(score);
-      } catch {
-        // Health score not available
-      }
-
       // Calculate monthly spending from budget summary or default
       if (summary) {
         setMonthlySpending(summary.totalSpent);
@@ -118,20 +105,18 @@ export default function DashboardScreen() {
 
       // Build category spending from budgets for the spending chart
       if (budgetList.length > 0) {
+        const totalSpent = budgetList.reduce((sum, bgt) => sum + bgt.spent, 0);
         const spending: CategorySpending[] = budgetList
           .filter((b) => b.spent > 0)
           .sort((a, b) => b.spent - a.spent)
           .slice(0, 8)
-          .map((b) => {
-            const totalSpent = budgetList.reduce((sum, bgt) => sum + bgt.spent, 0);
-            return {
-              categoryId: b.categoryId,
-              categoryName: b.categoryName ?? 'Other',
-              categoryColor: b.categoryColor ?? '',
-              amount: b.spent,
-              percentage: totalSpent > 0 ? (b.spent / totalSpent) * 100 : 0,
-            };
-          });
+          .map((b) => ({
+            categoryId: b.categoryId,
+            categoryName: b.categoryName ?? 'Other',
+            categoryColor: b.categoryColor ?? '',
+            amount: b.spent,
+            percentage: totalSpent > 0 ? (b.spent / totalSpent) * 100 : 0,
+          }));
         setCategorySpending(spending);
       } else {
         setCategorySpending([]);
@@ -260,16 +245,6 @@ export default function DashboardScreen() {
           <Text style={styles.sectionTitle}>Spending by Category</Text>
           <View style={styles.chartCard}>
             <SpendingChart data={categorySpending} height={200} />
-          </View>
-        </View>
-      )}
-
-      {/* ── Health Score ────────────────────────────────────────────────── */}
-      {healthScore && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Financial Health</Text>
-          <View style={styles.healthCard}>
-            <HealthScoreCircle score={healthScore.overallScore} size={120} />
           </View>
         </View>
       )}
@@ -544,16 +519,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.surface[700] + '80',
     padding: spacing.xl,
-    alignItems: 'center',
-  },
-
-  // Health
-  healthCard: {
-    backgroundColor: colors.surface[800],
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
-    padding: spacing['2xl'],
     alignItems: 'center',
   },
 

@@ -157,6 +157,9 @@ jobs:
       - name: Run frontend tests
         run: bun run --filter @finance-owl/frontend test
 
+      - name: Run mobile tests
+        run: bun run --filter @finance-owl/mobile test
+
   # ──────────────────────────────────────────────
   # Unit tests — backend (with PostgreSQL + Redis)
   # ──────────────────────────────────────────────

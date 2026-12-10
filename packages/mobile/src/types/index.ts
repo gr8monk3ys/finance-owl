@@ -142,6 +142,9 @@ export interface BudgetSummary {
   totalSpent: number;
   totalRemaining: number;
   percentUsed: number;
+  budgetCount: number;
+  overBudgetCount: number;
+  onTrackCount: number;
 }
 
 export interface CreateBudgetRequest {
@@ -159,32 +162,10 @@ export interface UpdateBudgetRequest {
 
 // ── Dashboard ────────────────────────────────────────────────────────────────
 
-export interface DashboardData {
-  recentTransactions: Transaction[];
-  currentMonthSpending: number;
-  lastMonthSpending: number;
-  spendingChange: number;
-  categoryBreakdown: CategorySpending[];
-}
-
 export interface CategorySpending {
   categoryId: string;
   categoryName: string;
   categoryColor: string;
   amount: number;
   percentage: number;
-}
-
-// ── Financial Health ─────────────────────────────────────────────────────────
-
-export interface HealthScore {
-  overallScore: number;
-  breakdown: {
-    savings: number;
-    debt: number;
-    spending: number;
-    investment: number;
-    emergency: number;
-  };
-  updatedAt: string;
 }
