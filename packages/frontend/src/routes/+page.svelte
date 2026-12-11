@@ -234,7 +234,7 @@
             >
               <span class="well">
                 {#if day.amount > 0}
-                  <span class="bar" style="--h: {barHeight(day.amount)}%; --i: {day.offset}"></span>
+                  <span class="day-bar" style="--h: {barHeight(day.amount)}%; --i: {day.offset}"></span>
                 {/if}
               </span>
               <span class="weekday">{day.weekday}</span>
@@ -749,7 +749,7 @@
     height: 4.5rem;
     padding: 0 22%;
   }
-  .bar {
+  .day-bar {
     width: 100%;
     height: var(--h);
     border-radius: 2px 2px 0 0;
@@ -760,7 +760,7 @@
     animation: rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
     animation-delay: calc(var(--i) * 45ms + 150ms);
   }
-  .day.soon .bar {
+  .day.soon .day-bar {
     background: var(--fo-owl);
   }
   .weekday {
@@ -781,7 +781,7 @@
   }
   /* The global rule shortens durations but not delays; drop the motion outright. */
   @media (prefers-reduced-motion: reduce) {
-    .bar {
+    .day-bar {
       animation: none;
     }
   }
