@@ -4,9 +4,10 @@ import { self } from '$app/service-worker';
 
 const CACHE_NAME = `cache-${version}`;
 // Manifest paths are relative to the base path, which is the service worker's scope.
-const ASSETS = [...immutable, ...assets].map(
-  ({ path }) => new URL(path, self.registration.scope).pathname,
-);
+// Videos are left out: precaching them would download every demo on install.
+const ASSETS = [...immutable, ...assets]
+  .map(({ path }) => new URL(path, self.registration.scope).pathname)
+  .filter((pathname) => !pathname.endsWith('.mp4'));
 
 const API_CACHE_NAME = `api-cache-${version}`;
 
@@ -43,6 +44,9 @@ self.addEventListener('fetch', (event: FetchEvent) => {
 
   // Skip cross-origin requests
   if (url.origin !== self.location.origin) return;
+
+  // Skip Range requests (video streaming): a cached 200 cannot answer them.
+  if (request.headers.has('range')) return;
 
   // Built assets: cache-first (they are hashed by the build)
   if (ASSETS.includes(url.pathname)) {

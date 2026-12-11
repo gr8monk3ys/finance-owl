@@ -434,6 +434,32 @@
   </section>
 
   <!-- =====================================================
+     DEMO VIDEO
+     ===================================================== -->
+  <section class="relative bg-gray-950 py-24" aria-labelledby="demo-heading">
+    <div class="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <div class="mx-auto max-w-2xl text-center">
+        <p class="text-sm font-semibold uppercase tracking-wider text-emerald-400">
+          See It in 38 Seconds
+        </p>
+        <h2 id="demo-heading" class="mt-3 text-3xl font-bold text-white sm:text-4xl">
+          Your budget, spending and savings goals in one dashboard
+        </h2>
+      </div>
+      <!-- The captions are burned into the video itself. -->
+      <!-- svelte-ignore a11y_media_has_caption -->
+      <video
+        src="/videos/finance-owl-demo.mp4"
+        controls
+        playsinline
+        preload="metadata"
+        aria-label="Finance Owl demo video"
+        class="mt-12 aspect-video w-full rounded-2xl border border-white/5 bg-gray-900/50"
+      ></video>
+    </div>
+  </section>
+
+  <!-- =====================================================
      FEATURES SECTION
      ===================================================== -->
   <section id="features" class="relative bg-gray-950 py-24">
