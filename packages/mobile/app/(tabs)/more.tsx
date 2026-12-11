@@ -706,7 +706,8 @@ const settingsStyles = StyleSheet.create({
 export default function MoreScreen() {
   const { user, logout } = useAuthStore();
   const webUrl = process.env.EXPO_PUBLIC_WEB_URL?.replace(/\/$/, '') ?? null;
-  const supportEmail = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim() || 'support@financeowl.com';
+  const supportEmail =
+    process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim() || 'lorenzosca7+financeowl@gmail.com';
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
   const [showSecurity, setShowSecurity] = useState(false);
 
