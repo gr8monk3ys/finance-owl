@@ -23,6 +23,9 @@ function normalizeUrl(value: string, fallback: string): string {
   }
 }
 
+// financeowl.com is not the owner's domain; unset addresses reach his Gmail.
+const OWNER_CONTACT_EMAIL = 'lorenzosca7+financeowl@gmail.com';
+
 const siteUrl = normalizeUrl(
   readValue(PUBLIC_SITE_URL, 'http://localhost:3000'),
   'http://localhost:3000',
@@ -36,10 +39,10 @@ export const publicSite = Object.freeze({
   ),
   companyAddress: readValue(PUBLIC_COMPANY_ADDRESS),
   siteUrl,
-  supportEmail: readValue(PUBLIC_SUPPORT_EMAIL, 'support@financeowl.com'),
-  privacyEmail: readValue(PUBLIC_PRIVACY_EMAIL, 'privacy@financeowl.com'),
-  legalEmail: readValue(PUBLIC_LEGAL_EMAIL, 'legal@financeowl.com'),
-  securityEmail: readValue(PUBLIC_SECURITY_EMAIL, 'security@financeowl.com'),
+  supportEmail: readValue(PUBLIC_SUPPORT_EMAIL, OWNER_CONTACT_EMAIL),
+  privacyEmail: readValue(PUBLIC_PRIVACY_EMAIL, OWNER_CONTACT_EMAIL),
+  legalEmail: readValue(PUBLIC_LEGAL_EMAIL, OWNER_CONTACT_EMAIL),
+  securityEmail: readValue(PUBLIC_SECURITY_EMAIL, OWNER_CONTACT_EMAIL),
 });
 
 export const publicMailto = Object.freeze({
