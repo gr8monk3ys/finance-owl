@@ -116,7 +116,7 @@
 
   <header class="masthead">
     <nav aria-label="Main">
-      <div class="bar">
+      <div class="masthead-row">
         <a href="/" class="wordmark">
           <svg class="owl-mark" viewBox="0 0 32 32" aria-hidden="true">
             <!-- Head with ear tufts -->
@@ -234,10 +234,7 @@
             >
               <span class="well">
                 {#if day.amount > 0}
-                  <span
-                    class="day-bar"
-                    style="--h: {barHeight(day.amount)}%; --i: {day.offset}"
-                  ></span>
+                  <span class="bar" style="--h: {barHeight(day.amount)}%; --i: {day.offset}"></span>
                 {/if}
               </span>
               <span class="weekday">{day.weekday}</span>
@@ -532,7 +529,7 @@
     border-bottom: 1px solid var(--fo-night-rule);
   }
 
-  .bar {
+  .masthead-row {
     display: flex;
     align-items: center;
     gap: 2rem;
@@ -752,7 +749,7 @@
     height: 4.5rem;
     padding: 0 22%;
   }
-  .day-bar {
+  .bar {
     width: 100%;
     height: var(--h);
     border-radius: 2px 2px 0 0;
@@ -763,7 +760,7 @@
     animation: rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
     animation-delay: calc(var(--i) * 45ms + 150ms);
   }
-  .day.soon .day-bar {
+  .day.soon .bar {
     background: var(--fo-owl);
   }
   .weekday {
@@ -784,7 +781,7 @@
   }
   /* The global rule shortens durations but not delays; drop the motion outright. */
   @media (prefers-reduced-motion: reduce) {
-    .day-bar {
+    .bar {
       animation: none;
     }
   }
