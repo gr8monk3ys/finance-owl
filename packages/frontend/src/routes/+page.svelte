@@ -234,7 +234,10 @@
             >
               <span class="well">
                 {#if day.amount > 0}
-                  <span class="day-bar" style="--h: {barHeight(day.amount)}%; --i: {day.offset}"></span>
+                  <span
+                    class="day-bar"
+                    style="--h: {barHeight(day.amount)}%; --i: {day.offset}"
+                  ></span>
                 {/if}
               </span>
               <span class="weekday">{day.weekday}</span>
