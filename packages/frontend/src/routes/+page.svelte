@@ -255,6 +255,24 @@
       </figure>
     </section>
 
+    <!-- The product itself, narrated -->
+    <section class="section section-raised" aria-labelledby="demo-heading">
+      <div class="section-head">
+        <h2 id="demo-heading">See it in 38 seconds</h2>
+        <p>Your budget, spending and savings goals in one dashboard.</p>
+      </div>
+      <!-- The captions are burned into the video itself. -->
+      <!-- svelte-ignore a11y_media_has_caption -->
+      <video
+        src="/videos/finance-owl-demo.mp4"
+        controls
+        playsinline
+        preload="metadata"
+        aria-label="Finance Owl demo video"
+        class="demo-video"
+      ></video>
+    </section>
+
     <!-- Features -->
     <section id="features" class="section">
       <div class="section-head">
@@ -846,7 +864,7 @@
     margin-inline: auto;
   }
 
-  .section-head {
+  .section-head > * {
     max-width: 40rem;
   }
   .section-head h2 {
@@ -857,6 +875,16 @@
   .section-head p {
     margin-top: 1rem;
     color: var(--fo-dusk);
+  }
+
+  .demo-video {
+    display: block;
+    width: 100%;
+    margin-top: 3rem;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--fo-night-rule);
+    border-radius: 10px;
+    background: var(--fo-night-deep);
   }
 
   /* Features: a two-column list, name over description */
