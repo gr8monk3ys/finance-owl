@@ -9,7 +9,7 @@ test.describe('Web Smoke', () => {
 
     await expect(page).toHaveTitle(/Finance Owl/);
     await expect(page.getByRole('link', { name: /get started free/i }).first()).toBeVisible();
-    await expect(page.getByText('Track spending, stay on top of recurring bills')).toBeVisible();
+    await expect(page.getByText('Finance Owl spots the charges that repeat')).toBeVisible();
   });
 
   test('demo user session reaches the dashboard', async ({ authenticatedPage: page }) => {

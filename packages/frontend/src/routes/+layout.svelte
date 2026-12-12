@@ -5,10 +5,10 @@
   let { children } = $props();
 
   // Browser chrome should blend with what sits under it: the app's sticky
-  // header (surface-800), the marketing page (gray-950), or the plain
+  // header (surface-800), the marketing page (night), or the plain
   // surface-900 sheet of the auth, legal and error pages.
   const themeColor = $derived(
-    page.route.id?.startsWith('/(app)') ? '#1e293b' : page.route.id === '/' ? '#030712' : '#0f172a',
+    page.route.id?.startsWith('/(app)') ? '#1e293b' : page.route.id === '/' ? '#121a2c' : '#0f172a',
   );
 </script>
 
