@@ -93,7 +93,7 @@
   <title>Finance Owl - See every bill before it is due</title>
   <meta
     name="description"
-    content="Finance Owl finds your recurring bills, puts the next ones on a calendar and reminds you before each is due. Budgets and spending in the same place. Start free."
+    content="Finance Owl finds your recurring bills, puts the next ones on a calendar and flags each one in the three days before it is due. Budgets and spending in the same place. Start free."
   />
   <link
     rel="preload"
@@ -201,9 +201,8 @@
       <div>
         <h1>See every bill before it leaves your account.</h1>
         <p class="lede">
-          Finance Owl spots the charges that repeat, lays the next ones out on a calendar, and
-          reminds you three days before each one is due. Budgets and spending live in the same
-          place.
+          Finance Owl spots the charges that repeat, lays the next ones out on a calendar, and flags
+          each one in the three days before it is due. Budgets and spending live in the same place.
         </p>
         <div class="actions">
           <a href="/auth/register" class="btn btn-owl">Get started free</a>
@@ -242,7 +241,7 @@
             </li>
           {/each}
         </ol>
-        <p class="strip-key">Inside the three-day reminder window</p>
+        <p class="strip-key">Due within three days</p>
 
         <div class="widget-slot">
           <UpcomingBillsWidget bills={demoBills} />
@@ -317,10 +316,10 @@
         </li>
         <li class="step">
           <span class="step-number" aria-hidden="true">3</span>
-          <h3>You hear about it first</h3>
+          <h3>It flags what is due</h3>
           <p>
-            A reminder arrives three days before each bill, or as many days ahead as you choose, up
-            to 30.
+            Bills due in the next three days stand out on your dashboard, so a weekly look shows
+            what is about to leave your account.
           </p>
         </li>
       </ol>
