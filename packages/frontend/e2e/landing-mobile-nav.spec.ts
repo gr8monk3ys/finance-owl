@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { clickAndExpectVisible } from './helpers';
 
 // The landing page header is sticky and holds the mobile menu in flow, so a
 // jump that scrolls before the menu closes lands with the heading above the
@@ -16,9 +17,10 @@ for (const { link, heading } of jumps) {
   test(`mobile menu "${link}" shows its heading below the header`, async ({ page }) => {
     await page.goto('/');
 
-    await page.getByRole('button', { name: 'Toggle menu' }).click();
-    await page.locator('#mobile-nav').getByRole('button', { name: link, exact: true }).click();
-    await expect(page.locator('#mobile-nav')).toBeHidden();
+    const menu = page.locator('#mobile-nav');
+    await clickAndExpectVisible(page.getByRole('button', { name: 'Toggle menu' }), menu);
+    await menu.getByRole('button', { name: link, exact: true }).click();
+    await expect(menu).toBeHidden();
 
     const header = page.locator('header.masthead');
     const title = page.getByRole('heading', { level: 2, name: heading, exact: true });
