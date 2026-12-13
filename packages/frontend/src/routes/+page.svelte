@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { publicRoutes, publicSite } from '#lib/config/public.ts';
   import { SITE_DESCRIPTION, canonicalOrigin, structuredData } from '#lib/seo.ts';
   import { page } from '$app/state';
@@ -18,13 +18,18 @@
     window.__foHydrated?.();
   });
 
-  function scrollTo(id: string) {
+  let mobileNavOpen = $state(false);
+
+  // The sticky header holds the mobile menu in flow, so close it and let the
+  // page settle before scrolling: closing it mid-scroll shifts every section up
+  // by the menu's height and hides the heading behind the header.
+  async function scrollTo(id: string) {
+    mobileNavOpen = false;
+    await tick();
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   }
 
   const TITLE = 'Finance Owl: private personal finance and budgeting app';
-
-  let mobileNavOpen = $state(false);
   const currentYear = new Date().getFullYear();
 
   // ── Demo data for the hero ────────────────────────────────────────
@@ -65,20 +70,20 @@
       body: 'Spot recurring charges, review subscription history, and see what is quietly draining your budget each month.',
     },
     {
-      name: 'Bill negotiation',
-      body: 'Guided scripts and tools for asking for a better rate on cable, internet, insurance and more.',
+      name: 'Budgets',
+      body: 'A budget per category. Unspent money can roll over, and suggestions come from what you actually spend.',
     },
     {
-      name: 'Smart savings',
-      body: 'Savings goals, round-up style rules and progress tracking, so building momentum takes less effort.',
+      name: 'Savings goals',
+      body: 'Set a target and a date, log what you put aside, and see how far along each goal is.',
     },
     {
-      name: 'Investment tracking',
-      body: 'Every brokerage account in one place, with performance, asset allocation and fees side by side.',
+      name: 'Bank sync and import',
+      body: 'Connect your accounts through Plaid, or import a CSV export from your bank instead.',
     },
     {
-      name: 'Budget envelopes',
-      body: 'Zero-based budgeting: give every dollar a job, then watch each envelope as the month goes.',
+      name: 'Shared households',
+      body: 'Invite a partner or roommate with a code, and choose which accounts they can see.',
     },
     {
       name: 'Spending insights',
@@ -189,10 +194,7 @@
             <button
               type="button"
               class="mobile-link"
-              onclick={() => {
-                scrollTo(link.id);
-                mobileNavOpen = false;
-              }}
+              onclick={() => scrollTo(link.id)}
             >
               {link.label}
             </button>
@@ -381,7 +383,7 @@
           <p class="plan-for">For getting started</p>
           <p class="price"><span>{planPrice('free')}</span> /month</p>
           <ul class="plan-features">
-            {#each ['Link up to 2 accounts', 'Basic budget tracking', 'Subscription detection', 'Monthly spending reports', 'Mobile app access'] as feature}
+            {#each ['Link up to 2 accounts', 'Basic budget tracking', 'Subscription detection', '3 months of transaction history', 'Mobile app access'] as feature}
               <li>{feature}</li>
             {/each}
           </ul>
@@ -394,7 +396,7 @@
           <p class="plan-for">For people who want the full toolkit</p>
           <p class="price"><span>{planPrice('pro')}</span> /month</p>
           <ul class="plan-features">
-            {#each ['Unlimited linked accounts', 'AI spending insights', 'Subscription tracking', 'Bill negotiation tools', 'Smart savings automation', 'Investment tracking', 'Priority support'] as feature}
+            {#each ['Unlimited linked accounts', 'AI spending insights', 'Subscription tracking', 'Full transaction history', 'Custom categories and CSV export', 'Priority support'] as feature}
               <li>{feature}</li>
             {/each}
           </ul>
@@ -406,7 +408,7 @@
           <p class="plan-for">For households planning together</p>
           <p class="price"><span>{planPrice('premium')}</span> /month</p>
           <ul class="plan-features">
-            {#each ['Everything in Pro', 'Household sharing for up to 10 members', 'Shared budgets and goals', 'Advisor sharing', 'API access', 'Dedicated support'] as feature}
+            {#each ['Everything in Pro', 'Household sharing for up to 10 members', 'Shared budgets and goals', 'API access', 'Dedicated support'] as feature}
               <li>{feature}</li>
             {/each}
           </ul>
@@ -856,6 +858,10 @@
   }
 
   /* ── Sections ──────────────────────────────────────────────────── */
+  /* Jumps from the nav land below the 4rem sticky header, not under it. */
+  .night section[id] {
+    scroll-margin-top: 5rem;
+  }
   .section {
     max-width: 76rem;
     margin: 0 auto;
