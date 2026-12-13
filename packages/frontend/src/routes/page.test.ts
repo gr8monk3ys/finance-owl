@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import Page from './+page.svelte';
+
+// The page reads `page.url` from $app/state for its canonical JSON-LD (#286), which only
+// SvelteKit's runtime provides; a plain svelte/server render needs a stand-in.
+vi.mock('$app/state', () => ({ page: { url: new URL('https://financeowl.example/') } }));
 
 describe('public home page', () => {
   const { body } = render(Page);
