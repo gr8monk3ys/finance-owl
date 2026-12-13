@@ -23,19 +23,13 @@ for (const { link, heading } of jumps) {
     const header = page.locator('header.masthead');
     const title = page.getByRole('heading', { level: 2, name: heading, exact: true });
 
-    await expect
-      .poll(
-        async () => {
-          const headerBox = await header.boundingBox();
-          const titleBox = await title.boundingBox();
-          if (!headerBox || !titleBox) return false;
-          return (
-            titleBox.y >= headerBox.y + headerBox.height &&
-            titleBox.y + titleBox.height <= 844
-          );
-        },
-        { timeout: 5_000 },
-      )
-      .toBe(true);
+    const headingInView = async () => {
+      const headerBox = await header.boundingBox();
+      const titleBox = await title.boundingBox();
+      if (!headerBox || !titleBox) return false;
+      const belowHeader = titleBox.y >= headerBox.y + headerBox.height;
+      return belowHeader && titleBox.y + titleBox.height <= 844;
+    };
+    await expect.poll(headingInView, { timeout: 5_000 }).toBe(true);
   });
 }

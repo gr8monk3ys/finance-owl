@@ -191,11 +191,7 @@
       {#if mobileNavOpen}
         <div id="mobile-nav" class="mobile-nav">
           {#each navLinks as link (link.id)}
-            <button
-              type="button"
-              class="mobile-link"
-              onclick={() => scrollTo(link.id)}
-            >
+            <button type="button" class="mobile-link" onclick={() => scrollTo(link.id)}>
               {link.label}
             </button>
           {/each}
