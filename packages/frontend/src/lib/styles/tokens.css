@@ -129,4 +129,19 @@
   --fo-glass-bg: rgb(30 41 59 / 0.6);
   --fo-glass-border: rgb(51 65 85 / 0.5);
   --fo-glass-blur: 12px;
+
+  /* ── Night ledger: the public pages (landing, header, footer) ──
+     A blue night, not a black one, with one accent: the owl's eye.
+     The signed-in app keeps the emerald/slate tokens above. */
+  --fo-night: #121a2c; /* page */
+  --fo-night-raised: #1a243b; /* panels */
+  --fo-night-deep: #0d1322; /* footer */
+  --fo-night-rule: #2b3754; /* lines between things */
+  --fo-moon: #ede7d6; /* primary text */
+  --fo-dusk: #a6afc3; /* secondary text, 7:1 on night-raised */
+  --fo-owl: #f0b03f; /* the one accent: owl eyes, primary action, due-soon */
+  --fo-owl-bright: #f6c467; /* accent hover */
+
+  --fo-font-display: 'Big Shoulders Display', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  --fo-font-text: 'Public Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
 }

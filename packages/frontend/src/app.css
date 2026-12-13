@@ -1,6 +1,25 @@
 @import 'tailwindcss';
 @import './lib/styles/tokens.css';
 
+/* Self-hosted, so the public pages make no third-party font request: a
+   privacy-first product should not hand every visitor's IP to a font CDN.
+   Latin subsets, OFL licences beside the files in static/fonts/. */
+@font-face {
+  font-family: 'Big Shoulders Display';
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url('/fonts/big-shoulders-display-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Public Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/public-sans-latin.woff2') format('woff2');
+}
+
 /* ============================================================
    Theme: Color tokens mapped to Tailwind
    Primary = Emerald  |  Accent = Amber  |  Surfaces = Cool Gray
