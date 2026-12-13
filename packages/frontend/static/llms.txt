@@ -1,0 +1,33 @@
+# Finance Owl
+
+> Finance Owl is a privacy-first personal finance manager for people who want to track spending, budgets, recurring bills and investments in one place, either on the hosted app or self-hosted on their own infrastructure.
+
+## What it is
+
+- A web app (SvelteKit) with a NestJS API and a companion mobile app, open source under GPL-3.0.
+- Self-hostable with Docker Compose, so financial data can stay on your own servers.
+
+## Key features
+
+- Bank sync through Plaid, plus manual accounts and CSV import.
+- Budgets, envelopes and recurring-bill tracking with alerts.
+- Investment and credit tracking; retirement and debt-payoff planners.
+- Optional AI insights using local Ollama models.
+- Households with advisor sharing; passkey (WebAuthn) and TOTP two-factor sign-in.
+
+## Pricing (hosted app)
+
+- Free: $0
+- Pro: $9.99 a month or $99.99 a year
+- Premium: $19.99 a month or $199.99 a year, adds household sharing
+
+## Links
+
+- [Home](https://finance-owl.lscaturchio.xyz/)
+- [Security](https://finance-owl.lscaturchio.xyz/security)
+- [Support](https://finance-owl.lscaturchio.xyz/support)
+- [Privacy](https://finance-owl.lscaturchio.xyz/privacy)
+- [Terms](https://finance-owl.lscaturchio.xyz/terms)
+- [Source code](https://github.com/gr8monk3ys/finance-owl)
+
+Made by Lorenzo Scaturchio (https://lscaturchio.xyz)

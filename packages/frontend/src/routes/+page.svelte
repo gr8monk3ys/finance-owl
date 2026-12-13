@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { publicRoutes } from '#lib/config/public.ts';
+  import { publicRoutes, publicSite } from '#lib/config/public.ts';
+  import { SITE_DESCRIPTION, canonicalOrigin, structuredData } from '#lib/seo.ts';
+  import { page } from '$app/state';
   import UpcomingBillsWidget from '#lib/components/dashboard/UpcomingBillsWidget.svelte';
   import { PLANS, formatCurrency, type PlanTier } from '@finance-owl/shared';
 
@@ -19,6 +21,8 @@
   function scrollTo(id: string) {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   }
+
+  const TITLE = 'Finance Owl: private personal finance and budgeting app';
 
   let mobileNavOpen = $state(false);
   const currentYear = new Date().getFullYear();
@@ -90,11 +94,16 @@
 </script>
 
 <svelte:head>
-  <title>Finance Owl - See every bill before it is due</title>
-  <meta
-    name="description"
-    content="Finance Owl finds your recurring bills, puts the next ones on a calendar and flags each one in the three days before it is due. Budgets and spending in the same place. Start free."
-  />
+  <title>{TITLE}</title>
+  <meta name="description" content={SITE_DESCRIPTION} />
+  <meta property="og:title" content={TITLE} />
+  <meta property="og:description" content={SITE_DESCRIPTION} />
+  <meta name="twitter:title" content={TITLE} />
+  <meta name="twitter:description" content={SITE_DESCRIPTION} />
+  <!-- Static JSON from our own constants; "<" is escaped so no value can close the tag. -->
+  {@html `<script type="application/ld+json">${JSON.stringify(
+    structuredData(canonicalOrigin(publicSite.siteUrl, page.url)),
+  ).replace(/</g, '\\u003c')}</script>`}
   <link
     rel="preload"
     href="/fonts/big-shoulders-display-latin.woff2"
