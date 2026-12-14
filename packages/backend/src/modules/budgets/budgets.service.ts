@@ -6,7 +6,7 @@ import {
   ConflictException,
   Logger,
 } from '@nestjs/common';
-import { eq, and, gte, lte, sql, desc, inArray, isNull, or } from 'drizzle-orm';
+import { eq, and, gte, lte, sql, inArray, isNull, or } from 'drizzle-orm';
 import { DATABASE_TOKEN, type DrizzleDB } from '../../database/database.module';
 import { CacheService } from '../../common/cache/cache.service';
 import { z } from 'zod';
@@ -766,17 +766,17 @@ export class BudgetsService {
     return Number(result?.total) || 0;
   }
 
-  private async getRolloverAmount(budgetId: string, currentPeriodStart: string): Promise<number> {
+  // processRollovers stores each period's carry-over on that period's own row.
+  private async getRolloverAmount(budgetId: string, periodStart: string): Promise<number> {
     const [period] = await this.db
       .select({ rolloverAmount: schema.budgetPeriods.rolloverAmount })
       .from(schema.budgetPeriods)
       .where(
         and(
           eq(schema.budgetPeriods.budgetId, budgetId),
-          sql`${schema.budgetPeriods.startDate} < ${currentPeriodStart}`,
+          eq(schema.budgetPeriods.startDate, periodStart),
         ),
       )
-      .orderBy(desc(schema.budgetPeriods.startDate))
       .limit(1);
 
     return Number(period?.rolloverAmount) || 0;
