@@ -1,25 +1,26 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import type { Budget } from '../types';
 import { formatCurrency } from '../utils/format';
-import { colors, fontSize, fontWeight, borderRadius, spacing } from '../utils/theme';
+import { useColors, fontSize, font, borderRadius, spacing, makeStyles } from '../utils/theme';
+import type { Palette } from '../utils/theme';
 
 interface BudgetCardProps {
   budget: Budget;
   onPress?: (budget: Budget) => void;
 }
 
-function getProgressColor(percentUsed: number): string {
-  if (percentUsed >= 100) return colors.danger[500];
-  if (percentUsed >= 80) return colors.accent[500];
-  return colors.primary[500];
+function getProgressColor(percentUsed: number, colors: Palette): string {
+  if (percentUsed >= 100) return colors.destructive;
+  if (percentUsed >= 80) return colors.warning;
+  return colors.primary;
 }
 
-function getStatusLabel(percentUsed: number): { label: string; color: string } {
-  if (percentUsed >= 100) return { label: 'Over Budget', color: colors.danger[400] };
-  if (percentUsed >= 80) return { label: 'Near Limit', color: colors.accent[400] };
-  if (percentUsed >= 50) return { label: 'On Track', color: colors.primary[400] };
-  return { label: 'Under Budget', color: colors.primary[400] };
+function getStatusLabel(percentUsed: number, colors: Palette): { label: string; color: string } {
+  if (percentUsed >= 100) return { label: 'Over Budget', color: colors.destructive };
+  if (percentUsed >= 80) return { label: 'Near Limit', color: colors.warning };
+  if (percentUsed >= 50) return { label: 'On Track', color: colors.primary };
+  return { label: 'Under Budget', color: colors.primary };
 }
 
 function getCategoryInitial(name: string | null): string {
@@ -28,9 +29,11 @@ function getCategoryInitial(name: string | null): string {
 }
 
 export default function BudgetCard({ budget, onPress }: BudgetCardProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const progressWidth = Math.min(budget.percentUsed, 100);
-  const progressColor = getProgressColor(budget.percentUsed);
-  const status = getStatusLabel(budget.percentUsed);
+  const progressColor = getProgressColor(budget.percentUsed, colors);
+  const status = getStatusLabel(budget.percentUsed, colors);
 
   return (
     <Pressable
@@ -44,11 +47,13 @@ export default function BudgetCard({ budget, onPress }: BudgetCardProps) {
             style={[
               styles.icon,
               {
-                backgroundColor: (budget.categoryColor ?? '#64748b') + '25',
+                backgroundColor: (budget.categoryColor ?? colors.subtleForeground) + '25',
               },
             ]}
           >
-            <Text style={[styles.iconText, { color: budget.categoryColor ?? '#64748b' }]}>
+            <Text
+              style={[styles.iconText, { color: budget.categoryColor ?? colors.subtleForeground }]}
+            >
               {getCategoryInitial(budget.categoryName)}
             </Text>
           </View>
@@ -78,7 +83,7 @@ export default function BudgetCard({ budget, onPress }: BudgetCardProps) {
         <Text
           style={[
             styles.remaining,
-            { color: budget.remaining >= 0 ? colors.primary[400] : colors.danger[400] },
+            { color: budget.remaining >= 0 ? colors.primary : colors.destructive },
           ]}
         >
           {budget.remaining >= 0
@@ -105,27 +110,22 @@ export default function BudgetCard({ budget, onPress }: BudgetCardProps) {
         <Text style={[styles.percentText, { color: progressColor }]}>
           {budget.percentUsed.toFixed(0)}% used
         </Text>
-        {budget.percentUsed >= 100 && (
-          <Text style={styles.overText}>
-            Over by {formatCurrency(budget.spent - budget.amount)}
-          </Text>
-        )}
       </View>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: {
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '50',
+    borderColor: colors.border,
     padding: spacing.xl,
     gap: spacing.lg,
   },
   pressed: {
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.muted,
   },
   header: {
     flexDirection: 'row',
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   },
   iconText: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.bold,
+    ...font.bold,
   },
   nameRow: {
     flexDirection: 'row',
@@ -157,8 +157,8 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.foreground,
   },
   statusBadge: {
     borderRadius: borderRadius.sm,
@@ -167,14 +167,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   statusText: {
-    fontSize: 10,
-    fontWeight: fontWeight.semibold,
+    fontSize: fontSize.xs,
+    ...font.label,
   },
   period: {
     fontSize: fontSize.xs,
-    color: colors.surface[500],
+    ...font.label,
+    color: colors.subtleForeground,
     marginTop: 2,
-    textTransform: 'capitalize',
   },
   amountRow: {
     flexDirection: 'row',
@@ -187,22 +187,24 @@ const styles = StyleSheet.create({
   },
   spentAmount: {
     fontSize: fontSize.lg,
-    fontWeight: fontWeight.bold,
-    color: colors.white,
+    ...font.bold,
+    color: colors.foreground,
     fontVariant: ['tabular-nums'],
   },
   spentOf: {
     fontSize: fontSize.sm,
-    color: colors.surface[500],
+    ...font.regular,
+    color: colors.subtleForeground,
+    fontVariant: ['tabular-nums'],
   },
   remaining: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
+    ...font.semibold,
     fontVariant: ['tabular-nums'],
   },
   progressTrack: {
     height: 10,
-    backgroundColor: colors.surface[700] + '99',
+    backgroundColor: colors.border + '99',
     borderRadius: borderRadius.full,
     overflow: 'hidden',
   },
@@ -217,10 +219,6 @@ const styles = StyleSheet.create({
   },
   percentText: {
     fontSize: fontSize.xs,
-    fontWeight: fontWeight.medium,
+    ...font.label,
   },
-  overText: {
-    fontSize: fontSize.xs,
-    color: colors.danger[400],
-  },
-});
+}));

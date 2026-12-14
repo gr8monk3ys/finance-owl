@@ -1,27 +1,18 @@
 import React from 'react';
-import { View, Text, StyleSheet, Dimensions } from 'react-native';
-import Svg, { Rect, Line, Text as SvgText } from 'react-native-svg';
+import { View, Text, Dimensions } from 'react-native';
+import Svg, { Rect } from 'react-native-svg';
 import type { CategorySpending } from '../types';
 import { formatCurrencyCompact } from '../utils/format';
-import { colors, fontSize, fontWeight, spacing } from '../utils/theme';
+import { useColors, fontSize, font, spacing, makeStyles } from '../utils/theme';
 
 interface SpendingChartProps {
   data: CategorySpending[];
   height?: number;
 }
 
-const CHART_COLORS = [
-  colors.primary[500],
-  '#3b82f6',
-  '#8b5cf6',
-  '#f59e0b',
-  '#ec4899',
-  '#06b6d4',
-  '#f97316',
-  '#6366f1',
-];
-
 export default function SpendingChart({ data, height = 200 }: SpendingChartProps) {
+  const styles = useStyles();
+  const colors = useColors();
   if (!data.length) {
     return (
       <View style={[styles.container, { height }]}>
@@ -40,65 +31,37 @@ export default function SpendingChart({ data, height = 200 }: SpendingChartProps
 
   return (
     <View style={styles.container}>
-      <Svg width={chartWidth} height={height}>
-        {/* Horizontal grid lines */}
-        {[0.25, 0.5, 0.75].map((pct) => (
-          <Line
-            key={pct}
-            x1={0}
-            y1={chartHeight * (1 - pct)}
-            x2={chartWidth}
-            y2={chartHeight * (1 - pct)}
-            stroke={colors.surface[700]}
-            strokeWidth={1}
-            strokeDasharray="4,4"
-          />
-        ))}
-
-        {/* Bars */}
+      <Svg width={chartWidth} height={chartHeight}>
         {data.slice(0, barCount).map((item, i) => {
           const barHeight = maxAmount > 0 ? (item.amount / maxAmount) * (chartHeight - 20) : 0;
           const x = barSpacing + i * (barWidth + barSpacing);
           const y = chartHeight - barHeight;
-          const barColor = item.categoryColor || CHART_COLORS[i % CHART_COLORS.length];
+          const barColor = item.categoryColor || colors.data[i % colors.data.length];
 
           return (
-            <React.Fragment key={item.categoryId}>
-              <Rect
-                x={x}
-                y={y}
-                width={barWidth}
-                height={barHeight}
-                rx={4}
-                fill={barColor}
-                opacity={0.85}
-              />
-              {/* Category label below */}
-              <SvgText
-                x={x + barWidth / 2}
-                y={height - 4}
-                fontSize={9}
-                fill={colors.surface[500]}
-                textAnchor="middle"
-              >
-                {item.categoryName.length > 6
-                  ? item.categoryName.slice(0, 5) + '...'
-                  : item.categoryName}
-              </SvgText>
-            </React.Fragment>
+            <Rect
+              key={item.categoryId}
+              x={x}
+              y={y}
+              width={barWidth}
+              height={barHeight}
+              rx={4}
+              fill={barColor}
+              opacity={0.85}
+            />
           );
         })}
       </Svg>
 
       {/* Legend */}
       <View style={styles.legend}>
-        {data.slice(0, 4).map((item, i) => (
+        {data.slice(0, barCount).map((item, i) => (
           <View key={item.categoryId} style={styles.legendItem}>
             <View
               style={[
                 styles.legendDot,
                 {
-                  backgroundColor: item.categoryColor || CHART_COLORS[i % CHART_COLORS.length],
+                  backgroundColor: item.categoryColor || colors.data[i % colors.data.length],
                 },
               ]}
             />
@@ -113,13 +76,14 @@ export default function SpendingChart({ data, height = 200 }: SpendingChartProps
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: {
     alignItems: 'center',
   },
   emptyText: {
     fontSize: fontSize.sm,
-    color: colors.surface[500],
+    ...font.regular,
+    color: colors.subtleForeground,
     textAlign: 'center',
     marginTop: 40,
   },
@@ -141,14 +105,14 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   legendLabel: {
-    fontSize: 10,
-    color: colors.surface[400],
-    maxWidth: 60,
+    fontSize: fontSize.xs,
+    ...font.label,
+    color: colors.mutedForeground,
   },
   legendValue: {
-    fontSize: 10,
-    fontWeight: fontWeight.semibold,
-    color: colors.surface[300],
+    fontSize: fontSize.xs,
+    ...font.mono,
+    color: colors.foregroundSoft,
     fontVariant: ['tabular-nums'],
   },
-});
+}));

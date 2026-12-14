@@ -5,7 +5,6 @@ import {
   FlatList,
   TextInput,
   RefreshControl,
-  StyleSheet,
   Pressable,
   ActivityIndicator,
   Alert,
@@ -25,11 +24,20 @@ import { useAuthStore } from '../../src/stores/auth';
 import type { Transaction, Account, Category } from '../../src/types';
 import { getDateGroupLabel } from '../../src/utils/format';
 import { useAppStore } from '../../src/stores/app';
-import { colors, fontSize, fontWeight, borderRadius, spacing } from '../../src/utils/theme';
+import {
+  useColors,
+  fontSize,
+  font,
+  borderRadius,
+  spacing,
+  makeStyles,
+} from '../../src/utils/theme';
 
 type GroupedItem = { type: 'header'; label: string } | { type: 'transaction'; data: Transaction };
 
 export default function TransactionsScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { isAuthenticated } = useAuthStore();
   const { searchQuery, setSearchQuery, filterCategoryId } = useAppStore();
   const webUrl = process.env.EXPO_PUBLIC_WEB_URL?.replace(/\/$/, '') ?? null;
@@ -268,7 +276,6 @@ export default function TransactionsScreen() {
       return (
         <View style={styles.groupHeader}>
           <Text style={styles.groupLabel}>{item.label}</Text>
-          <View style={styles.groupDivider} />
         </View>
       );
     }
@@ -286,7 +293,7 @@ export default function TransactionsScreen() {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary[500]} />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -301,7 +308,7 @@ export default function TransactionsScreen() {
             value={localSearch}
             onChangeText={setLocalSearch}
             placeholder="Search transactions..."
-            placeholderTextColor={colors.surface[500]}
+            placeholderTextColor={colors.subtleForeground}
             returnKeyType="search"
             onSubmitEditing={handleSearch}
             autoCorrect={false}
@@ -311,7 +318,7 @@ export default function TransactionsScreen() {
         </View>
         {searching ? (
           <View style={styles.searchStatus}>
-            <ActivityIndicator size="small" color={colors.primary[500]} />
+            <ActivityIndicator size="small" color={colors.primary} />
           </View>
         ) : searchQuery || localSearch ? (
           <Pressable
@@ -385,8 +392,8 @@ export default function TransactionsScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={colors.primary[500]}
-              colors={[colors.primary[500]]}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
             />
           }
           onEndReached={onEndReached}
@@ -394,7 +401,7 @@ export default function TransactionsScreen() {
           ListFooterComponent={
             loadingMore ? (
               <View style={styles.loadingMore}>
-                <ActivityIndicator size="small" color={colors.primary[500]} />
+                <ActivityIndicator size="small" color={colors.primary} />
               </View>
             ) : null
           }
@@ -409,7 +416,7 @@ export default function TransactionsScreen() {
             y1={5}
             x2={12}
             y2={19}
-            stroke={colors.white}
+            stroke={colors.onPrimary}
             strokeWidth={2}
             strokeLinecap="round"
           />
@@ -418,7 +425,7 @@ export default function TransactionsScreen() {
             y1={12}
             x2={19}
             y2={12}
-            stroke={colors.white}
+            stroke={colors.onPrimary}
             strokeWidth={2}
             strokeLinecap="round"
           />
@@ -444,7 +451,7 @@ export default function TransactionsScreen() {
             <Text style={styles.modalTitle}>Add Transaction</Text>
             <Pressable onPress={handleAddTransaction} disabled={addLoading}>
               {addLoading ? (
-                <ActivityIndicator size="small" color={colors.primary[400]} />
+                <ActivityIndicator size="small" color={colors.primary} />
               ) : (
                 <Text style={styles.modalSaveText}>Save</Text>
               )}
@@ -460,7 +467,7 @@ export default function TransactionsScreen() {
                 value={addName}
                 onChangeText={setAddName}
                 placeholder="e.g., Coffee at Starbucks"
-                placeholderTextColor={colors.surface[500]}
+                placeholderTextColor={colors.subtleForeground}
                 autoFocus
               />
             </View>
@@ -473,7 +480,7 @@ export default function TransactionsScreen() {
                 value={addAmount}
                 onChangeText={setAddAmount}
                 placeholder="0.00"
-                placeholderTextColor={colors.surface[500]}
+                placeholderTextColor={colors.subtleForeground}
                 keyboardType="decimal-pad"
               />
             </View>
@@ -486,7 +493,7 @@ export default function TransactionsScreen() {
                 value={addDate}
                 onChangeText={setAddDate}
                 placeholder="YYYY-MM-DD"
-                placeholderTextColor={colors.surface[500]}
+                placeholderTextColor={colors.subtleForeground}
               />
             </View>
 
@@ -508,7 +515,7 @@ export default function TransactionsScreen() {
                 <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
                   <Path
                     d="M6 9l6 6 6-6"
-                    stroke={colors.surface[400]}
+                    stroke={colors.mutedForeground}
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -561,7 +568,7 @@ export default function TransactionsScreen() {
                 <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
                   <Path
                     d="M6 9l6 6 6-6"
-                    stroke={colors.surface[400]}
+                    stroke={colors.mutedForeground}
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -623,38 +630,40 @@ export default function TransactionsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.surface[900],
+    backgroundColor: colors.background,
   },
   loadingContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface[900],
+    backgroundColor: colors.background,
   },
   searchContainer: {
     flexDirection: 'row',
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderBottomWidth: 1,
-    borderBottomColor: colors.surface[700] + '50',
+    borderBottomColor: colors.border,
   },
   searchInputWrapper: {
     flex: 1,
   },
   searchInput: {
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.surface[600] + '50',
-    borderRadius: borderRadius.lg,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm + 2,
     fontSize: fontSize.sm,
-    color: colors.white,
+    ...font.regular,
+    color: colors.foreground,
+    minHeight: 44,
   },
   searchStatus: {
     width: 48,
@@ -662,21 +671,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   clearButton: {
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.muted,
     borderRadius: borderRadius.lg,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.surface[600] + '80',
+    borderColor: colors.border,
   },
   clearButtonPressed: {
-    backgroundColor: colors.surface[700],
+    backgroundColor: colors.border,
   },
   clearButtonText: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-    color: colors.surface[200],
+    ...font.medium,
+    color: colors.foregroundSoft,
   },
   countRow: {
     paddingHorizontal: spacing.lg,
@@ -684,14 +693,17 @@ const styles = StyleSheet.create({
   },
   countText: {
     fontSize: fontSize.xs,
-    color: colors.surface[400],
+    ...font.label,
+    color: colors.mutedForeground,
   },
   listContent: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing['3xl'],
+    // Clears the floating add button so the last row's amount stays readable.
+    paddingBottom: 56 + spacing.xl * 2,
   },
   separator: {
-    height: spacing.sm,
+    height: 1,
+    backgroundColor: colors.border,
   },
   groupHeader: {
     flexDirection: 'row',
@@ -702,15 +714,8 @@ const styles = StyleSheet.create({
   },
   groupLabel: {
     fontSize: fontSize.xs,
-    fontWeight: fontWeight.semibold,
-    color: colors.surface[500],
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  groupDivider: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.surface[700] + '80',
+    ...font.label,
+    color: colors.mutedForeground,
   },
   emptyState: {
     flex: 1,
@@ -720,35 +725,39 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: fontSize.lg,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
   },
   emptySubtitle: {
     fontSize: fontSize.sm,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     textAlign: 'center',
     marginTop: spacing.sm,
     lineHeight: 20,
   },
   emptyPrimaryButton: {
     marginTop: spacing.xl,
-    backgroundColor: colors.primary[600],
-    borderRadius: borderRadius.lg,
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.xl,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
     alignItems: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   emptyPrimaryButtonPressed: {
-    backgroundColor: colors.primary[500],
+    opacity: 0.85,
   },
   emptyPrimaryButtonText: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.onPrimary,
   },
   emptyFootnote: {
     fontSize: fontSize.xs,
-    color: colors.surface[500],
+    ...font.regular,
+    color: colors.subtleForeground,
     textAlign: 'center',
     lineHeight: 18,
     marginTop: spacing.md,
@@ -766,20 +775,15 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.primary[600],
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 6,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
   },
 
   // Modal
   modalContainer: {
     flex: 1,
-    backgroundColor: colors.surface[900],
+    backgroundColor: colors.background,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -788,22 +792,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: colors.surface[700] + '80',
-    backgroundColor: colors.surface[800],
+    borderBottomColor: colors.border,
+    backgroundColor: colors.card,
   },
   modalTitle: {
     fontSize: fontSize.lg,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
   },
   modalCancelText: {
     fontSize: fontSize.base,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
   },
   modalSaveText: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: colors.primary[400],
+    ...font.semibold,
+    color: colors.primary,
   },
   modalBody: {
     flex: 1,
@@ -818,41 +823,45 @@ const styles = StyleSheet.create({
   },
   modalLabel: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-    color: colors.surface[400],
+    ...font.medium,
+    color: colors.mutedForeground,
   },
   modalInput: {
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
-    borderRadius: borderRadius.lg,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     fontSize: fontSize.base,
-    color: colors.white,
+    ...font.regular,
+    color: colors.foreground,
+    minHeight: 44,
   },
   modalPickerButton: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
-    borderRadius: borderRadius.lg,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
+    minHeight: 44,
   },
   modalPickerText: {
     fontSize: fontSize.base,
-    color: colors.white,
+    ...font.regular,
+    color: colors.foreground,
   },
   modalPickerPlaceholder: {
-    color: colors.surface[500],
+    color: colors.subtleForeground,
   },
   pickerDropdown: {
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
+    borderColor: colors.border,
     borderRadius: borderRadius.lg,
     overflow: 'hidden',
     maxHeight: 200,
@@ -861,10 +870,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.surface[700] + '40',
+    borderBottomColor: colors.border + '40',
   },
   pickerOptionSelected: {
-    backgroundColor: colors.primary[600] + '20',
+    backgroundColor: colors.primary + '20',
   },
   pickerOptionRow: {
     flexDirection: 'row',
@@ -878,10 +887,11 @@ const styles = StyleSheet.create({
   },
   pickerOptionText: {
     fontSize: fontSize.sm,
-    color: colors.surface[300],
+    ...font.regular,
+    color: colors.foregroundSoft,
   },
   pickerOptionTextSelected: {
-    color: colors.primary[400],
-    fontWeight: fontWeight.semibold,
+    color: colors.primary,
+    ...font.semibold,
   },
-});
+}));

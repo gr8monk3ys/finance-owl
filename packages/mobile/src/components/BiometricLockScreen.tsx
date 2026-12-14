@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
-import { colors, fontSize, fontWeight, spacing, borderRadius } from '../utils/theme';
+import { useColors, fontSize, font, spacing, borderRadius, makeStyles } from '../utils/theme';
 
 interface BiometricLockScreenProps {
   onAuthenticate: () => void;
@@ -40,17 +40,19 @@ export default function BiometricLockScreen({
   onAuthenticate,
   isAuthenticating = false,
 }: BiometricLockScreenProps) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.overlay}>
       <View style={styles.content}>
         <View style={styles.iconContainer}>
-          <OwlIcon size={48} color={colors.primary[400]} />
+          <OwlIcon size={48} color={colors.primary} />
         </View>
 
         <Text style={styles.appName}>Finance Owl</Text>
 
         <View style={styles.lockContainer}>
-          <LockIcon size={40} color={colors.surface[400]} />
+          <LockIcon size={40} color={colors.mutedForeground} />
         </View>
 
         <Text style={styles.subtitle}>Authenticate to continue</Text>
@@ -62,7 +64,7 @@ export default function BiometricLockScreen({
           disabled={isAuthenticating}
         >
           {isAuthenticating ? (
-            <ActivityIndicator size="small" color={colors.white} />
+            <ActivityIndicator size="small" color={colors.onPrimary} />
           ) : (
             <Text style={styles.unlockText}>Tap to unlock</Text>
           )}
@@ -72,10 +74,10 @@ export default function BiometricLockScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: colors.surface[900],
+    backgroundColor: colors.background,
     zIndex: 1000,
     alignItems: 'center',
     justifyContent: 'center',
@@ -88,15 +90,15 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: borderRadius.full,
-    backgroundColor: colors.primary[950],
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.lg,
   },
   appName: {
     fontSize: fontSize['2xl'],
-    fontWeight: fontWeight.bold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
     marginBottom: spacing['4xl'],
   },
   lockContainer: {
@@ -104,20 +106,23 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: fontSize.base,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     marginBottom: spacing['3xl'],
   },
   unlockButton: {
-    backgroundColor: colors.primary[600],
+    backgroundColor: colors.primary,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing['3xl'],
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.xl,
     minWidth: 160,
     alignItems: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   unlockText: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.onPrimary,
   },
-});
+}));

@@ -3,7 +3,6 @@ import {
   View,
   Text,
   ScrollView,
-  StyleSheet,
   Pressable,
   Alert,
   type AlertButton,
@@ -18,13 +17,19 @@ import Constants from 'expo-constants';
 import Svg, { Path, Rect, Circle, Line } from 'react-native-svg';
 import { useAuthStore } from '../../src/stores/auth';
 import client from '../../src/api/client';
-import { colors, fontSize, fontWeight, borderRadius, spacing } from '../../src/utils/theme';
+import {
+  useColors,
+  fontSize,
+  font,
+  borderRadius,
+  spacing,
+  makeStyles,
+} from '../../src/utils/theme';
 
 interface SettingsItem {
   title: string;
   subtitle: string;
   icon: 'shield' | 'bell' | 'creditcard' | 'link' | 'help' | 'info' | 'download';
-  accentColor: string;
   onPress?: () => void;
 }
 
@@ -136,6 +141,8 @@ interface SecurityScreenProps {
 }
 
 function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
+  const settingsStyles = useSettingsStyles();
+  const colors = useColors();
   const [twoFAEnabled, setTwoFAEnabled] = useState(false);
   const [connectedDevices, setConnectedDevices] = useState(1);
   const [loadingStatus, setLoadingStatus] = useState(true);
@@ -207,11 +214,16 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
     >
       <View style={settingsStyles.container}>
         <View style={settingsStyles.header}>
-          <TouchableOpacity onPress={onClose}>
+          <TouchableOpacity
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            hitSlop={10}
+          >
             <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
               <Path
                 d="M15 18l-6-6 6-6"
-                stroke={colors.surface[400]}
+                stroke={colors.mutedForeground}
                 strokeWidth={2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -224,7 +236,7 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
 
         <ScrollView style={settingsStyles.body} contentContainerStyle={settingsStyles.bodyContent}>
           {loadingStatus ? (
-            <ActivityIndicator size="large" color={colors.primary[500]} style={{ marginTop: 40 }} />
+            <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} />
           ) : (
             <>
               {/* 2FA Status */}
@@ -235,7 +247,7 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
                       style={[
                         settingsStyles.statusDot,
                         {
-                          backgroundColor: twoFAEnabled ? colors.primary[500] : colors.surface[500],
+                          backgroundColor: twoFAEnabled ? colors.primary : colors.subtleForeground,
                         },
                       ]}
                     />
@@ -250,16 +262,14 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
                     style={[
                       settingsStyles.badge,
                       {
-                        backgroundColor: twoFAEnabled
-                          ? colors.primary[600] + '30'
-                          : colors.surface[700],
+                        backgroundColor: twoFAEnabled ? colors.primary + '30' : colors.border,
                       },
                     ]}
                   >
                     <Text
                       style={[
                         settingsStyles.badgeText,
-                        { color: twoFAEnabled ? colors.primary[400] : colors.surface[400] },
+                        { color: twoFAEnabled ? colors.primary : colors.mutedForeground },
                       ]}
                     >
                       {twoFAEnabled ? 'Active' : 'Off'}
@@ -284,7 +294,7 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
                         width={20}
                         height={14}
                         rx={2}
-                        stroke={colors.surface[400]}
+                        stroke={colors.mutedForeground}
                         strokeWidth={2}
                       />
                       <Line
@@ -292,7 +302,7 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
                         y1={21}
                         x2={16}
                         y2={21}
-                        stroke={colors.surface[400]}
+                        stroke={colors.mutedForeground}
                         strokeWidth={2}
                         strokeLinecap="round"
                       />
@@ -301,7 +311,7 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
                         y1={17}
                         x2={12}
                         y2={21}
-                        stroke={colors.surface[400]}
+                        stroke={colors.mutedForeground}
                         strokeWidth={2}
                         strokeLinecap="round"
                       />
@@ -326,7 +336,7 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
                     <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
                       <Path
                         d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                        stroke={colors.surface[400]}
+                        stroke={colors.mutedForeground}
                         strokeWidth={2}
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -337,7 +347,7 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
                   <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
                     <Path
                       d={showPasswordForm ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6'}
-                      stroke={colors.surface[400]}
+                      stroke={colors.mutedForeground}
                       strokeWidth={2}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -352,7 +362,7 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
                       value={currentPassword}
                       onChangeText={setCurrentPassword}
                       placeholder="Current password"
-                      placeholderTextColor={colors.surface[500]}
+                      placeholderTextColor={colors.subtleForeground}
                       secureTextEntry
                     />
                     <TextInput
@@ -360,7 +370,7 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
                       value={newPassword}
                       onChangeText={setNewPassword}
                       placeholder="New password"
-                      placeholderTextColor={colors.surface[500]}
+                      placeholderTextColor={colors.subtleForeground}
                       secureTextEntry
                     />
                     <TextInput
@@ -368,7 +378,7 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
                       value={confirmPassword}
                       onChangeText={setConfirmPassword}
                       placeholder="Confirm new password"
-                      placeholderTextColor={colors.surface[500]}
+                      placeholderTextColor={colors.subtleForeground}
                       secureTextEntry
                     />
                     <Pressable
@@ -380,7 +390,7 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
                       disabled={savingPassword}
                     >
                       {savingPassword ? (
-                        <ActivityIndicator size="small" color={colors.white} />
+                        <ActivityIndicator size="small" color={colors.onPrimary} />
                       ) : (
                         <Text style={settingsStyles.saveButtonText}>Update Password</Text>
                       )}
@@ -404,6 +414,8 @@ interface NotificationsScreenProps {
 }
 
 function NotificationsScreen({ visible, onClose }: NotificationsScreenProps) {
+  const settingsStyles = useSettingsStyles();
+  const colors = useColors();
   const [budgetAlerts, setBudgetAlerts] = useState(true);
   const [billReminders, setBillReminders] = useState(true);
   const [weeklyDigest, setWeeklyDigest] = useState(false);
@@ -473,11 +485,16 @@ function NotificationsScreen({ visible, onClose }: NotificationsScreenProps) {
     >
       <View style={settingsStyles.container}>
         <View style={settingsStyles.header}>
-          <TouchableOpacity onPress={onClose}>
+          <TouchableOpacity
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            hitSlop={10}
+          >
             <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
               <Path
                 d="M15 18l-6-6 6-6"
-                stroke={colors.surface[400]}
+                stroke={colors.mutedForeground}
                 strokeWidth={2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -490,7 +507,7 @@ function NotificationsScreen({ visible, onClose }: NotificationsScreenProps) {
 
         <ScrollView style={settingsStyles.body} contentContainerStyle={settingsStyles.bodyContent}>
           {loadingPrefs ? (
-            <ActivityIndicator size="large" color={colors.primary[500]} style={{ marginTop: 40 }} />
+            <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} />
           ) : (
             <>
               <Text style={settingsStyles.sectionLabel}>Push Notifications</Text>
@@ -507,8 +524,8 @@ function NotificationsScreen({ visible, onClose }: NotificationsScreenProps) {
                   <Switch
                     value={budgetAlerts}
                     onValueChange={(val) => handleToggle('budgetAlerts', val)}
-                    trackColor={{ false: colors.surface[700], true: colors.primary[600] }}
-                    thumbColor={budgetAlerts ? colors.primary[400] : colors.surface[400]}
+                    trackColor={{ false: colors.border, true: colors.primary }}
+                    thumbColor={budgetAlerts ? colors.primary : colors.mutedForeground}
                     disabled={saving}
                   />
                 </View>
@@ -526,8 +543,8 @@ function NotificationsScreen({ visible, onClose }: NotificationsScreenProps) {
                   <Switch
                     value={billReminders}
                     onValueChange={(val) => handleToggle('billReminders', val)}
-                    trackColor={{ false: colors.surface[700], true: colors.primary[600] }}
-                    thumbColor={billReminders ? colors.primary[400] : colors.surface[400]}
+                    trackColor={{ false: colors.border, true: colors.primary }}
+                    thumbColor={billReminders ? colors.primary : colors.mutedForeground}
                     disabled={saving}
                   />
                 </View>
@@ -545,8 +562,8 @@ function NotificationsScreen({ visible, onClose }: NotificationsScreenProps) {
                   <Switch
                     value={weeklyDigest}
                     onValueChange={(val) => handleToggle('weeklyDigest', val)}
-                    trackColor={{ false: colors.surface[700], true: colors.primary[600] }}
-                    thumbColor={weeklyDigest ? colors.primary[400] : colors.surface[400]}
+                    trackColor={{ false: colors.border, true: colors.primary }}
+                    thumbColor={weeklyDigest ? colors.primary : colors.mutedForeground}
                     disabled={saving}
                   />
                 </View>
@@ -561,10 +578,10 @@ function NotificationsScreen({ visible, onClose }: NotificationsScreenProps) {
 
 // ── Settings screen styles (shared by Security + Notifications) ──────────────
 
-const settingsStyles = StyleSheet.create({
+const useSettingsStyles = makeStyles((colors) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.surface[900],
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -573,13 +590,13 @@ const settingsStyles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: colors.surface[700] + '80',
-    backgroundColor: colors.surface[800],
+    borderBottomColor: colors.border,
+    backgroundColor: colors.card,
   },
   headerTitle: {
     fontSize: fontSize.lg,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
   },
   body: {
     flex: 1,
@@ -591,16 +608,14 @@ const settingsStyles = StyleSheet.create({
   },
   sectionLabel: {
     fontSize: fontSize.xs,
-    fontWeight: fontWeight.semibold,
-    color: colors.surface[400],
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    ...font.label,
+    color: colors.mutedForeground,
   },
   card: {
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
+    borderColor: colors.border,
     padding: spacing.xl,
     gap: spacing.md,
   },
@@ -617,17 +632,19 @@ const settingsStyles = StyleSheet.create({
   },
   cardRowTitle: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.foreground,
   },
   cardRowSubtitle: {
     fontSize: fontSize.xs,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     marginTop: 2,
   },
   cardHint: {
     fontSize: fontSize.xs,
-    color: colors.surface[500],
+    ...font.regular,
+    color: colors.subtleForeground,
     lineHeight: 16,
   },
   statusDot: {
@@ -642,38 +659,42 @@ const settingsStyles = StyleSheet.create({
   },
   badgeText: {
     fontSize: fontSize.xs,
-    fontWeight: fontWeight.semibold,
+    ...font.label,
   },
   passwordForm: {
     gap: spacing.md,
     paddingTop: spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: colors.surface[700] + '40',
+    borderTopColor: colors.border + '40',
   },
   input: {
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.surface[600] + '50',
-    borderRadius: borderRadius.lg,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     fontSize: fontSize.sm,
-    color: colors.white,
+    ...font.regular,
+    color: colors.foreground,
+    minHeight: 44,
   },
   saveButton: {
-    backgroundColor: colors.primary[600],
-    borderRadius: borderRadius.lg,
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.xl,
     paddingVertical: spacing.md,
     alignItems: 'center',
     marginTop: spacing.xs,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   saveButtonPressed: {
-    backgroundColor: colors.primary[500],
+    opacity: 0.85,
   },
   saveButtonText: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.onPrimary,
   },
   toggleRow: {
     flexDirection: 'row',
@@ -686,24 +707,27 @@ const settingsStyles = StyleSheet.create({
   },
   toggleTitle: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.foreground,
   },
   toggleSubtitle: {
     fontSize: fontSize.xs,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     marginTop: 2,
     lineHeight: 16,
   },
   toggleDivider: {
     height: 1,
-    backgroundColor: colors.surface[700] + '40',
+    backgroundColor: colors.border + '40',
   },
-});
+}));
 
 // ── More Screen ──────────────────────────────────────────────────────────────
 
 export default function MoreScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { user, logout } = useAuthStore();
   const webUrl = process.env.EXPO_PUBLIC_WEB_URL?.replace(/\/$/, '') ?? null;
   const supportEmail = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim() || 'support@financeowl.com';
@@ -815,49 +839,42 @@ export default function MoreScreen() {
       title: 'Security',
       subtitle: 'Password, 2FA, and sessions',
       icon: 'shield',
-      accentColor: colors.primary[400],
       onPress: () => setShowSecurity(true),
     },
     {
       title: 'Notifications',
       subtitle: 'Email alerts and push notification settings',
       icon: 'bell',
-      accentColor: '#fbbf24',
       onPress: () => setShowNotifications(true),
     },
     {
       title: 'Billing',
       subtitle: 'Subscription plan and payment details',
       icon: 'creditcard',
-      accentColor: colors.primary[500],
       onPress: () => openWebOnlySetting('Billing', '/settings/billing'),
     },
     {
       title: 'Connected Accounts',
       subtitle: 'Manage linked bank accounts',
       icon: 'link',
-      accentColor: '#06b6d4',
       onPress: () => openWebOnlySetting('Connected Accounts', '/accounts'),
     },
     {
       title: 'Data Export',
       subtitle: 'Download your financial data',
       icon: 'download',
-      accentColor: '#8b5cf6',
       onPress: () => openWebOnlySetting('Data Export', '/settings/privacy'),
     },
     {
       title: 'Help & Support',
       subtitle: 'FAQs, contact us, report a bug',
       icon: 'help',
-      accentColor: '#f97316',
       onPress: handleHelpAndSupport,
     },
     {
       title: 'About',
       subtitle: 'Version, terms, and privacy policy',
       icon: 'info',
-      accentColor: colors.surface[400],
       onPress: handleAbout,
     },
   ];
@@ -883,8 +900,8 @@ export default function MoreScreen() {
             style={({ pressed }) => [styles.settingsItem, pressed && styles.settingsItemPressed]}
             onPress={item.onPress}
           >
-            <View style={[styles.settingsIcon, { backgroundColor: item.accentColor + '18' }]}>
-              <SettingsIcon icon={item.icon} color={item.accentColor} />
+            <View style={styles.settingsIcon}>
+              <SettingsIcon icon={item.icon} color={colors.foregroundSoft} />
             </View>
             <View style={styles.settingsTextContainer}>
               <Text style={styles.settingsTitle}>{item.title}</Text>
@@ -893,7 +910,7 @@ export default function MoreScreen() {
             <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
               <Path
                 d="M9 18l6-6-6-6"
-                stroke={colors.surface[500]}
+                stroke={colors.subtleForeground}
                 strokeWidth={2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -911,7 +928,7 @@ export default function MoreScreen() {
         <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
           <Path
             d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"
-            stroke={colors.danger[400]}
+            stroke={colors.destructive}
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -926,10 +943,10 @@ export default function MoreScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.surface[900],
+    backgroundColor: colors.background,
   },
   content: {
     padding: spacing.lg,
@@ -942,47 +959,48 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.lg,
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
+    borderColor: colors.border,
     padding: spacing.xl,
   },
   userAvatar: {
     width: 56,
     height: 56,
     borderRadius: borderRadius.full,
-    backgroundColor: colors.primary[600] + '30',
+    backgroundColor: colors.primary + '30',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: colors.primary[500] + '30',
+    borderColor: colors.primary + '30',
   },
   userAvatarText: {
     fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
-    color: colors.primary[400],
+    ...font.bold,
+    color: colors.primary,
   },
   userInfo: {
     flex: 1,
   },
   userName: {
     fontSize: fontSize.lg,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
   },
   userEmail: {
     fontSize: fontSize.sm,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     marginTop: 2,
   },
 
   // Settings list
   settingsList: {
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
+    borderColor: colors.border,
     overflow: 'hidden',
   },
   settingsItem: {
@@ -992,15 +1010,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: colors.surface[700] + '40',
+    borderBottomColor: colors.border + '40',
   },
   settingsItemPressed: {
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.muted,
   },
   settingsIcon: {
     width: 40,
     height: 40,
     borderRadius: borderRadius.lg,
+    backgroundColor: colors.muted,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1010,12 +1029,13 @@ const styles = StyleSheet.create({
   },
   settingsTitle: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.foreground,
   },
   settingsSubtitle: {
     fontSize: fontSize.xs,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     marginTop: 2,
   },
 
@@ -1028,23 +1048,25 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.danger[500] + '30',
-    backgroundColor: colors.danger[500] + '08',
+    borderColor: colors.destructive + '30',
+    backgroundColor: colors.destructive + '08',
+    minHeight: 44,
   },
   signOutButtonPressed: {
-    backgroundColor: colors.danger[500] + '18',
+    backgroundColor: colors.destructive + '18',
   },
   signOutText: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: colors.danger[400],
+    ...font.semibold,
+    color: colors.destructive,
   },
 
   // Version
   versionText: {
     fontSize: fontSize.xs,
-    color: colors.surface[600],
+    ...font.label,
+    color: colors.borderStrong,
     textAlign: 'center',
     marginTop: spacing.sm,
   },
-});
+}));

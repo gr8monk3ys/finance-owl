@@ -4,7 +4,6 @@ import {
   Text,
   TextInput,
   Pressable,
-  StyleSheet,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -13,9 +12,18 @@ import {
 } from 'react-native';
 import { Link } from 'expo-router';
 import { useAuthStore } from '../../src/stores/auth';
-import { colors, fontSize, fontWeight, borderRadius, spacing } from '../../src/utils/theme';
+import {
+  useColors,
+  fontSize,
+  font,
+  borderRadius,
+  spacing,
+  makeStyles,
+} from '../../src/utils/theme';
 
 export default function RegisterScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { register, isLoading, error, clearError } = useAuthStore();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -82,7 +90,7 @@ export default function RegisterScreen() {
               value={name}
               onChangeText={setName}
               placeholder="Your full name"
-              placeholderTextColor={colors.surface[500]}
+              placeholderTextColor={colors.subtleForeground}
               autoCapitalize="words"
               autoComplete="name"
               textContentType="name"
@@ -97,7 +105,7 @@ export default function RegisterScreen() {
               value={email}
               onChangeText={setEmail}
               placeholder="you@example.com"
-              placeholderTextColor={colors.surface[500]}
+              placeholderTextColor={colors.subtleForeground}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"
@@ -114,7 +122,7 @@ export default function RegisterScreen() {
               value={password}
               onChangeText={setPassword}
               placeholder="At least 8 characters"
-              placeholderTextColor={colors.surface[500]}
+              placeholderTextColor={colors.subtleForeground}
               secureTextEntry
               autoComplete="new-password"
               textContentType="newPassword"
@@ -132,7 +140,7 @@ export default function RegisterScreen() {
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               placeholder="Re-enter your password"
-              placeholderTextColor={colors.surface[500]}
+              placeholderTextColor={colors.subtleForeground}
               secureTextEntry
               autoComplete="new-password"
               textContentType="newPassword"
@@ -151,7 +159,7 @@ export default function RegisterScreen() {
             disabled={isLoading}
           >
             {isLoading ? (
-              <ActivityIndicator color={colors.white} size="small" />
+              <ActivityIndicator color={colors.onPrimary} size="small" />
             ) : (
               <Text style={styles.buttonText}>Create Account</Text>
             )}
@@ -172,10 +180,10 @@ export default function RegisterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: {
     flex: 1,
-    backgroundColor: colors.surface[900],
+    backgroundColor: colors.background,
   },
   container: {
     flexGrow: 1,
@@ -198,26 +206,28 @@ const styles = StyleSheet.create({
   },
   logoTitle: {
     fontSize: fontSize['2xl'],
-    fontWeight: fontWeight.bold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
     letterSpacing: -0.5,
   },
   logoSubtitle: {
     fontSize: fontSize.sm,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     marginTop: spacing.xs,
   },
   errorBox: {
-    backgroundColor: colors.danger[500] + '15',
+    backgroundColor: colors.destructive + '15',
     borderWidth: 1,
-    borderColor: colors.danger[500] + '30',
+    borderColor: colors.destructive + '30',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     marginBottom: spacing.lg,
   },
   errorText: {
     fontSize: fontSize.sm,
-    color: colors.danger[400],
+    ...font.regular,
+    color: colors.destructive,
     textAlign: 'center',
   },
   form: {
@@ -228,47 +238,46 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-    color: colors.surface[300],
+    ...font.medium,
+    color: colors.foregroundSoft,
   },
   input: {
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.surface[600] + '80',
-    borderRadius: borderRadius.lg,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md + 2,
     fontSize: fontSize.base,
-    color: colors.white,
+    ...font.regular,
+    color: colors.foreground,
+    minHeight: 44,
   },
   helperText: {
     fontSize: fontSize.xs,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     lineHeight: 18,
   },
   button: {
-    backgroundColor: colors.primary[600],
-    borderRadius: borderRadius.lg,
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.xl,
     paddingVertical: spacing.md + 2,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: spacing.sm,
-    shadowColor: colors.primary[900],
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
+    minHeight: 44,
   },
   buttonPressed: {
-    backgroundColor: colors.primary[500],
+    opacity: 0.85,
   },
   buttonDisabled: {
     opacity: 0.7,
   },
   buttonText: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.onPrimary,
   },
   footer: {
     flexDirection: 'row',
@@ -277,11 +286,12 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: fontSize.sm,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
   },
   footerLink: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.primary[400],
+    ...font.semibold,
+    color: colors.primary,
   },
-});
+}));

@@ -1,8 +1,8 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
-import { colors, fontSize, fontWeight } from '../../src/utils/theme';
+import { useColors, fontSize, font } from '../../src/utils/theme';
 import OfflineBanner from '../../src/components/OfflineBanner';
 
 interface TabIconProps {
@@ -28,12 +28,15 @@ function TransactionsIcon({ color, size }: TabIconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
-        d="M4 6h16M4 10h16M4 14h16M4 18h16"
+        d="M9 6h11M9 12h11M9 18h11"
         stroke={color}
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      <Circle cx={4.5} cy={6} r={1.25} fill={color} />
+      <Circle cx={4.5} cy={12} r={1.25} fill={color} />
+      <Circle cx={4.5} cy={18} r={1.25} fill={color} />
     </Svg>
   );
 }
@@ -51,51 +54,45 @@ function BudgetsIcon({ color, size }: TabIconProps) {
 function MoreIcon({ color, size }: TabIconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"
-        stroke={color}
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <Circle cx={5} cy={12} r={1.75} fill={color} />
+      <Circle cx={12} cy={12} r={1.75} fill={color} />
+      <Circle cx={19} cy={12} r={1.75} fill={color} />
     </Svg>
   );
 }
 
 export default function TabsLayout() {
+  const colors = useColors();
   return (
     <View style={{ flex: 1 }}>
       <OfflineBanner />
       <Tabs
         screenOptions={{
           headerStyle: {
-            backgroundColor: colors.surface[800],
+            backgroundColor: colors.background,
             borderBottomWidth: 1,
-            borderBottomColor: colors.surface[700] + '80',
+            borderBottomColor: colors.border,
             elevation: 0,
             shadowOpacity: 0,
           },
           headerTitleStyle: {
             fontSize: fontSize.lg,
-            fontWeight: fontWeight.semibold,
-            color: colors.white,
+            ...font.display,
+            color: colors.foreground,
           },
-          headerTintColor: colors.white,
+          headerTintColor: colors.foreground,
           tabBarStyle: {
-            backgroundColor: colors.surface[800],
+            backgroundColor: colors.background,
             borderTopWidth: 1,
-            borderTopColor: colors.surface[700] + '80',
-            height: Platform.OS === 'ios' ? 88 : 64,
-            paddingBottom: Platform.OS === 'ios' ? 28 : 8,
-            paddingTop: 8,
+            borderTopColor: colors.border,
             elevation: 0,
           },
-          tabBarActiveTintColor: colors.primary[400],
-          tabBarInactiveTintColor: colors.surface[500],
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.mutedForeground,
           tabBarLabelStyle: {
             fontSize: 11,
-            fontWeight: fontWeight.medium,
-            marginTop: 2,
+            ...font.medium,
+            lineHeight: 13,
           },
         }}
       >

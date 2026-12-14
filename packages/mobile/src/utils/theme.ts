@@ -1,48 +1,131 @@
+import { StyleSheet, useColorScheme } from 'react-native';
+import type { TextStyle } from 'react-native';
+
 /**
- * Design tokens matching the web app dark theme.
+ * Design tokens from lscaturchio.xyz (src/app/globals.css `:root` / `.dark`).
+ * Hex values are the site's HSL tokens converted, so `+ '80'`-style alpha suffixes work.
  */
-export const colors = {
-  // Surface palette (slate-based dark)
-  surface: {
-    900: '#0f172a',
-    850: '#131c31',
-    800: '#1e293b',
-    750: '#243247',
-    700: '#334155',
-    600: '#475569',
-    500: '#64748b',
-    400: '#94a3b8',
-    300: '#cbd5e1',
-    200: '#e2e8f0',
-    100: '#f1f5f9',
+export interface Palette {
+  background: string;
+  card: string;
+  muted: string;
+  accent: string;
+  border: string;
+  borderStrong: string;
+  foreground: string;
+  foregroundSoft: string;
+  mutedForeground: string;
+  subtleForeground: string;
+  primary: string;
+  onPrimary: string;
+  primarySoft: string;
+  secondary: string;
+  success: string;
+  warning: string;
+  onWarning: string;
+  destructive: string;
+  scrim: string;
+  shadow: string;
+  /** Categorical colors for charts, account types and category avatars. */
+  data: readonly string[];
+}
+
+const data = [
+  '#2f7d57',
+  '#2a7f8f',
+  '#b7791f',
+  '#b5543c',
+  '#7a4f8f',
+  '#4a6fa5',
+  '#6f7d2f',
+  '#a8506b',
+] as const;
+
+export const palettes: Record<'light' | 'dark', Palette> = {
+  light: {
+    background: '#f9f8f5',
+    card: '#fbfaf9',
+    muted: '#eeece7',
+    accent: '#f5ebe0',
+    border: '#e2dbd5',
+    borderStrong: '#cfc5bb',
+    foreground: '#1a1f23',
+    foregroundSoft: '#363f48',
+    mutedForeground: '#606976',
+    subtleForeground: '#6b7380',
+    primary: '#184e35',
+    onPrimary: '#ffffff',
+    primarySoft: '#e3efe8',
+    secondary: '#397f5e',
+    success: '#107535',
+    warning: '#935f06',
+    onWarning: '#ffffff',
+    destructive: '#a71b1b',
+    scrim: 'rgba(10, 10, 10, 0.25)',
+    shadow: '#000000',
+    data,
   },
-  // Primary (emerald / green)
-  primary: {
-    950: '#022c22',
-    900: '#064e3b',
-    800: '#065f46',
-    700: '#047857',
-    600: '#059669',
-    500: '#10b981',
-    400: '#34d399',
-    300: '#6ee7b7',
-    200: '#a7f3d0',
+  dark: {
+    background: '#111317',
+    card: '#16181d',
+    muted: '#25272d',
+    accent: '#22292f',
+    border: '#292c32',
+    borderStrong: '#3a3e46',
+    foreground: '#fafafa',
+    foregroundSoft: '#d8dade',
+    mutedForeground: '#abb0ba',
+    subtleForeground: '#868c98',
+    primary: '#42a979',
+    onPrimary: '#111317',
+    primarySoft: '#16291f',
+    secondary: '#337154',
+    success: '#21c45d',
+    warning: '#f59f0a',
+    onWarning: '#000000',
+    destructive: '#e87d7d',
+    scrim: 'rgba(10, 10, 10, 0.55)',
+    shadow: '#000000',
+    data,
   },
-  // Accent (amber)
-  accent: {
-    500: '#f59e0b',
-    400: '#fbbf24',
-  },
-  // Danger (red)
-  danger: {
-    500: '#ef4444',
-    400: '#f87171',
-  },
-  // Semantic
-  white: '#ffffff',
-  black: '#000000',
-  transparent: 'transparent',
+};
+
+export function useColors(): Palette {
+  return useColorScheme() === 'dark' ? palettes.dark : palettes.light;
+}
+
+/** Builds both themes' StyleSheets once; the returned hook picks the active one. */
+export function makeStyles<T extends StyleSheet.NamedStyles<T>>(factory: (colors: Palette) => T) {
+  const light = StyleSheet.create(factory(palettes.light));
+  const dark = StyleSheet.create(factory(palettes.dark));
+  return function useStyles(): T {
+    return useColorScheme() === 'dark' ? dark : light;
+  };
+}
+
+/** Loaded in app/_layout.tsx; keys are the family names below. */
+export const fontFamily = {
+  display: 'Fraunces_600SemiBold',
+  regular: 'InstrumentSans_400Regular',
+  medium: 'InstrumentSans_500Medium',
+  semibold: 'InstrumentSans_600SemiBold',
+  bold: 'InstrumentSans_700Bold',
+  mono: 'IBMPlexMono_500Medium',
 } as const;
+
+/**
+ * Each custom font weight is its own family, so set the family rather than `fontWeight`.
+ * Headings use `display`; small uppercase labels and metadata use `label`.
+ */
+export const font = {
+  regular: { fontFamily: fontFamily.regular },
+  medium: { fontFamily: fontFamily.medium },
+  semibold: { fontFamily: fontFamily.semibold },
+  bold: { fontFamily: fontFamily.bold },
+  display: { fontFamily: fontFamily.display, letterSpacing: -0.3 },
+  mono: { fontFamily: fontFamily.mono },
+  label: { fontFamily: fontFamily.mono, textTransform: 'uppercase', letterSpacing: 0.8 },
+} satisfies Record<string, TextStyle>;
 
 export const spacing = {
   xs: 4,
@@ -67,18 +150,11 @@ export const fontSize = {
   '4xl': 36,
 } as const;
 
-export const fontWeight = {
-  normal: '400' as const,
-  medium: '500' as const,
-  semibold: '600' as const,
-  bold: '700' as const,
-};
-
 export const borderRadius = {
   sm: 6,
   md: 8,
-  lg: 12,
-  xl: 16,
-  '2xl': 20,
+  lg: 10,
+  xl: 14,
+  '2xl': 18,
   full: 9999,
 } as const;

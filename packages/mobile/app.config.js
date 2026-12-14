@@ -39,13 +39,8 @@ module.exports = () => {
     scheme: 'financeowl',
     orientation: 'portrait',
     icon: './assets/icon.png',
-    userInterfaceStyle: 'dark',
+    userInterfaceStyle: 'automatic',
     newArchEnabled: true,
-    splash: {
-      image: './assets/splash-icon.png',
-      resizeMode: 'contain',
-      backgroundColor: '#0f172a',
-    },
     ios: {
       supportsTablet: true,
       bundleIdentifier: 'com.financeowl.app',
@@ -57,12 +52,28 @@ module.exports = () => {
     android: {
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
-        backgroundColor: '#0f172a',
+        backgroundColor: '#184e35',
       },
       package: 'com.financeowl.app',
       versionCode: 1,
     },
-    plugins: ['expo-router', 'expo-secure-store'],
+    plugins: [
+      'expo-router',
+      'expo-secure-store',
+      [
+        'expo-splash-screen',
+        {
+          image: './assets/splash-icon.png',
+          imageWidth: 200,
+          resizeMode: 'contain',
+          backgroundColor: '#f9f8f5',
+          dark: {
+            image: './assets/splash-icon-dark.png',
+            backgroundColor: '#111317',
+          },
+        },
+      ],
+    ],
     experiments: {
       typedRoutes: true,
     },

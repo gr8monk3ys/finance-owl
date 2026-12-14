@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { colors, fontSize, fontWeight, borderRadius, spacing } from '../utils/theme';
+import { View, Text, Pressable } from 'react-native';
+import { fontSize, font, borderRadius, spacing, makeStyles } from '../utils/theme';
 
 interface Props {
   children: React.ReactNode;
@@ -37,68 +37,73 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      return (
-        <View style={styles.container}>
-          <View style={styles.iconWrapper}>
-            <Text style={styles.iconText}>!</Text>
-          </View>
-          <Text style={styles.title}>Something went wrong</Text>
-          <Text style={styles.subtitle}>
-            An unexpected error occurred. Please try again. If the problem persists, restart the
-            app.
-          </Text>
-          {__DEV__ && this.state.error && (
-            <View style={styles.debugBox}>
-              <Text style={styles.debugText} numberOfLines={6}>
-                {this.state.error.toString()}
-              </Text>
-            </View>
-          )}
-          <Pressable
-            style={({ pressed }) => [styles.retryButton, pressed && styles.retryButtonPressed]}
-            onPress={this.handleReset}
-          >
-            <Text style={styles.retryButtonText}>Try Again</Text>
-          </Pressable>
-        </View>
-      );
+      return <ErrorFallback error={this.state.error} onReset={this.handleReset} />;
     }
 
     return this.props.children;
   }
 }
 
-const styles = StyleSheet.create({
+function ErrorFallback({ error, onReset }: { error: Error | null; onReset: () => void }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.container}>
+      <View style={styles.iconWrapper}>
+        <Text style={styles.iconText}>!</Text>
+      </View>
+      <Text style={styles.title}>Something went wrong</Text>
+      <Text style={styles.subtitle}>
+        An unexpected error occurred. Please try again. If the problem persists, restart the app.
+      </Text>
+      {__DEV__ && error && (
+        <View style={styles.debugBox}>
+          <Text style={styles.debugText} numberOfLines={6}>
+            {error.toString()}
+          </Text>
+        </View>
+      )}
+      <Pressable
+        style={({ pressed }) => [styles.retryButton, pressed && styles.retryButtonPressed]}
+        onPress={onReset}
+      >
+        <Text style={styles.retryButtonText}>Try Again</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
   container: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface[900],
+    backgroundColor: colors.background,
     paddingHorizontal: spacing['3xl'],
   },
   iconWrapper: {
     width: 64,
     height: 64,
     borderRadius: borderRadius['2xl'],
-    backgroundColor: colors.danger[500] + '20',
+    backgroundColor: colors.destructive + '20',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing['2xl'],
   },
   iconText: {
     fontSize: fontSize['3xl'],
-    fontWeight: fontWeight.bold,
-    color: colors.danger[400],
+    ...font.bold,
+    color: colors.destructive,
   },
   title: {
     fontSize: fontSize.xl,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: fontSize.sm,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     textAlign: 'center',
     marginTop: spacing.sm,
     lineHeight: 20,
@@ -106,31 +111,33 @@ const styles = StyleSheet.create({
   },
   debugBox: {
     marginTop: spacing.xl,
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
+    borderColor: colors.border,
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     width: '100%',
   },
   debugText: {
     fontSize: fontSize.xs,
-    color: colors.danger[400],
-    fontFamily: 'monospace',
+    ...font.mono,
+    color: colors.destructive,
   },
   retryButton: {
     marginTop: spacing['2xl'],
-    backgroundColor: colors.primary[600],
-    borderRadius: borderRadius.lg,
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.xl,
     paddingHorizontal: spacing['3xl'],
     paddingVertical: spacing.md,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   retryButtonPressed: {
-    backgroundColor: colors.primary[500],
+    opacity: 0.85,
   },
   retryButtonText: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.onPrimary,
   },
-});
+}));

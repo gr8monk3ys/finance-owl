@@ -1,8 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import type { Transaction, AccountType } from '../types';
-import { formatCurrency, formatDate, getMerchantInitials, getHashColor } from '../utils/format';
-import { colors, fontSize, fontWeight, borderRadius, spacing } from '../utils/theme';
+import { formatCurrency, formatDate, getMerchantInitials } from '../utils/format';
+import { fontSize, font, borderRadius, spacing, makeStyles } from '../utils/theme';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -22,9 +22,9 @@ function getDisplayAmount(tx: Transaction): string {
 }
 
 export default function TransactionItem({ transaction, onPress }: TransactionItemProps) {
+  const styles = useStyles();
   const displayName = transaction.merchantName || transaction.name;
   const initials = getMerchantInitials(displayName);
-  const avatarColor = getHashColor(displayName);
   const income = isIncome(transaction);
 
   return (
@@ -33,8 +33,8 @@ export default function TransactionItem({ transaction, onPress }: TransactionIte
       onPress={() => onPress?.(transaction)}
     >
       {/* Avatar */}
-      <View style={[styles.avatar, { backgroundColor: avatarColor + '30' }]}>
-        <Text style={[styles.avatarText, { color: avatarColor }]}>{initials}</Text>
+      <View style={styles.avatar}>
+        <Text style={styles.avatarText}>{initials}</Text>
       </View>
 
       {/* Info */}
@@ -53,25 +53,18 @@ export default function TransactionItem({ transaction, onPress }: TransactionIte
           <Text style={styles.meta}>{formatDate(transaction.date)}</Text>
           {transaction.categoryName && (
             <>
-              <Text style={styles.metaDivider}>|</Text>
+              <Text style={styles.metaDivider}>·</Text>
               {transaction.categoryColor && (
                 <View
                   style={[styles.categoryDot, { backgroundColor: transaction.categoryColor }]}
                 />
               )}
-              <Text
-                style={[
-                  styles.meta,
-                  transaction.categoryColor ? { color: transaction.categoryColor } : undefined,
-                ]}
-              >
-                {transaction.categoryName}
-              </Text>
+              <Text style={styles.meta}>{transaction.categoryName}</Text>
             </>
           )}
           {!transaction.categoryName && (
             <>
-              <Text style={styles.metaDivider}>|</Text>
+              <Text style={styles.metaDivider}>·</Text>
               <Text style={styles.metaItalic}>Uncategorized</Text>
             </>
           )}
@@ -89,31 +82,29 @@ export default function TransactionItem({ transaction, onPress }: TransactionIte
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    backgroundColor: colors.surface[800],
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.surface[700] + '50',
+    minHeight: 64,
     gap: spacing.md,
   },
   pressed: {
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.muted,
   },
   avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: borderRadius.xl,
+    width: 40,
+    height: 40,
+    borderRadius: borderRadius.full,
+    backgroundColor: colors.muted,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.bold,
+    ...font.bold,
+    color: colors.foregroundSoft,
   },
   info: {
     flex: 1,
@@ -126,22 +117,22 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.medium,
-    color: colors.white,
+    ...font.medium,
+    color: colors.foreground,
     flexShrink: 1,
   },
   pendingBadge: {
-    backgroundColor: colors.accent[500] + '18',
+    backgroundColor: colors.warning + '18',
     borderRadius: borderRadius.sm,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderWidth: 1,
-    borderColor: colors.accent[500] + '30',
+    borderColor: colors.warning + '30',
   },
   pendingText: {
-    fontSize: 10,
-    fontWeight: fontWeight.semibold,
-    color: colors.accent[400],
+    fontSize: fontSize.xs,
+    ...font.label,
+    color: colors.warning,
   },
   metaRow: {
     flexDirection: 'row',
@@ -151,16 +142,18 @@ const styles = StyleSheet.create({
   },
   meta: {
     fontSize: fontSize.xs,
-    color: colors.surface[500],
+    ...font.label,
+    color: colors.mutedForeground,
   },
   metaDivider: {
     fontSize: fontSize.xs,
-    color: colors.surface[600],
+    ...font.label,
+    color: colors.borderStrong,
   },
   metaItalic: {
     fontSize: fontSize.xs,
-    color: colors.surface[600],
-    fontStyle: 'italic',
+    ...font.label,
+    color: colors.mutedForeground,
   },
   categoryDot: {
     width: 6,
@@ -172,13 +165,13 @@ const styles = StyleSheet.create({
   },
   amount: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
+    ...font.semibold,
     fontVariant: ['tabular-nums'],
   },
   amountIncome: {
-    color: colors.primary[400],
+    color: colors.primary,
   },
   amountExpense: {
-    color: colors.surface[200],
+    color: colors.foregroundSoft,
   },
-});
+}));

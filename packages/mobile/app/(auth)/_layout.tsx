@@ -1,12 +1,13 @@
 import { Stack } from 'expo-router';
-import { colors } from '../../src/utils/theme';
+import { useColors } from '../../src/utils/theme';
 
 export default function AuthLayout() {
+  const colors = useColors();
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: colors.surface[900] },
+        contentStyle: { backgroundColor: colors.background },
         animation: 'slide_from_right',
       }}
     >

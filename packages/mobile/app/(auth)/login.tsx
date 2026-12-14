@@ -4,7 +4,6 @@ import {
   Text,
   TextInput,
   Pressable,
-  StyleSheet,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -13,9 +12,18 @@ import {
 } from 'react-native';
 import { Link } from 'expo-router';
 import { useAuthStore } from '../../src/stores/auth';
-import { colors, fontSize, fontWeight, borderRadius, spacing } from '../../src/utils/theme';
+import {
+  useColors,
+  fontSize,
+  font,
+  borderRadius,
+  spacing,
+  makeStyles,
+} from '../../src/utils/theme';
 
 export default function LoginScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { login, isLoading, error, clearError } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -75,7 +83,7 @@ export default function LoginScreen() {
               value={email}
               onChangeText={setEmail}
               placeholder="you@example.com"
-              placeholderTextColor={colors.surface[500]}
+              placeholderTextColor={colors.subtleForeground}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"
@@ -92,7 +100,7 @@ export default function LoginScreen() {
               value={password}
               onChangeText={setPassword}
               placeholder="Enter your password"
-              placeholderTextColor={colors.surface[500]}
+              placeholderTextColor={colors.subtleForeground}
               secureTextEntry
               autoComplete="current-password"
               textContentType="password"
@@ -109,7 +117,7 @@ export default function LoginScreen() {
                 value={totpCode}
                 onChangeText={setTotpCode}
                 placeholder="000000"
-                placeholderTextColor={colors.surface[500]}
+                placeholderTextColor={colors.subtleForeground}
                 keyboardType="number-pad"
                 textContentType="oneTimeCode"
                 autoComplete="one-time-code"
@@ -143,7 +151,7 @@ export default function LoginScreen() {
             disabled={isLoading}
           >
             {isLoading ? (
-              <ActivityIndicator color={colors.white} size="small" />
+              <ActivityIndicator color={colors.onPrimary} size="small" />
             ) : (
               <Text style={styles.buttonText}>Sign In</Text>
             )}
@@ -164,10 +172,10 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: {
     flex: 1,
-    backgroundColor: colors.surface[900],
+    backgroundColor: colors.background,
   },
   container: {
     flexGrow: 1,
@@ -190,26 +198,28 @@ const styles = StyleSheet.create({
   },
   logoTitle: {
     fontSize: fontSize['2xl'],
-    fontWeight: fontWeight.bold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
     letterSpacing: -0.5,
   },
   logoSubtitle: {
     fontSize: fontSize.sm,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     marginTop: spacing.xs,
   },
   errorBox: {
-    backgroundColor: colors.danger[500] + '15',
+    backgroundColor: colors.destructive + '15',
     borderWidth: 1,
-    borderColor: colors.danger[500] + '30',
+    borderColor: colors.destructive + '30',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     marginBottom: spacing.lg,
   },
   errorText: {
     fontSize: fontSize.sm,
-    color: colors.danger[400],
+    ...font.regular,
+    color: colors.destructive,
     textAlign: 'center',
   },
   form: {
@@ -220,61 +230,59 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-    color: colors.surface[300],
+    ...font.medium,
+    color: colors.foregroundSoft,
   },
   input: {
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.surface[600] + '80',
-    borderRadius: borderRadius.lg,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md + 2,
     fontSize: fontSize.base,
-    color: colors.white,
+    ...font.regular,
+    color: colors.foreground,
+    minHeight: 44,
   },
   helperText: {
     fontSize: fontSize.xs,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     lineHeight: 18,
   },
   secondaryAction: {
     alignSelf: 'flex-start',
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   secondaryActionPressed: {
-    backgroundColor: colors.surface[800],
+    opacity: 0.7,
   },
   secondaryActionText: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-    color: colors.primary[400],
+    ...font.medium,
+    color: colors.primary,
   },
   button: {
-    backgroundColor: colors.primary[600],
-    borderRadius: borderRadius.lg,
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.xl,
     paddingVertical: spacing.md + 2,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: spacing.sm,
-    shadowColor: colors.primary[900],
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
+    minHeight: 44,
   },
   buttonPressed: {
-    backgroundColor: colors.primary[500],
+    opacity: 0.85,
   },
   buttonDisabled: {
     opacity: 0.7,
   },
   buttonText: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.onPrimary,
   },
   footer: {
     flexDirection: 'row',
@@ -283,11 +291,12 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: fontSize.sm,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
   },
   footerLink: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.primary[400],
+    ...font.semibold,
+    color: colors.primary,
   },
-});
+}));

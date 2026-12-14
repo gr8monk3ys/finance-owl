@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { colors, fontSize, fontWeight } from '../utils/theme';
+import { useColors, fontSize, font, makeStyles } from '../utils/theme';
+import type { Palette } from '../utils/theme';
 
 interface HealthScoreCircleProps {
   score: number; // 0-100
@@ -9,11 +10,10 @@ interface HealthScoreCircleProps {
   strokeWidth?: number;
 }
 
-function getScoreColor(score: number): string {
-  if (score >= 80) return colors.primary[500];
-  if (score >= 60) return colors.primary[400];
-  if (score >= 40) return colors.accent[500];
-  return colors.danger[500];
+function getScoreColor(score: number, colors: Palette): string {
+  if (score >= 60) return colors.primary;
+  if (score >= 40) return colors.warning;
+  return colors.destructive;
 }
 
 function getScoreLabel(score: number): string {
@@ -28,11 +28,13 @@ export default function HealthScoreCircle({
   size = 140,
   strokeWidth = 10,
 }: HealthScoreCircleProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const progress = Math.min(Math.max(score, 0), 100) / 100;
   const strokeDashoffset = circumference * (1 - progress);
-  const scoreColor = getScoreColor(score);
+  const scoreColor = getScoreColor(score, colors);
   const label = getScoreLabel(score);
 
   return (
@@ -43,7 +45,7 @@ export default function HealthScoreCircle({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={colors.surface[700]}
+          stroke={colors.border}
           strokeWidth={strokeWidth}
           fill="none"
         />
@@ -71,7 +73,7 @@ export default function HealthScoreCircle({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -83,12 +85,13 @@ const styles = StyleSheet.create({
   },
   score: {
     fontSize: fontSize['3xl'],
-    fontWeight: fontWeight.bold,
+    ...font.display,
     fontVariant: ['tabular-nums'],
   },
   label: {
     fontSize: fontSize.xs,
-    color: colors.surface[400],
+    ...font.label,
+    color: colors.mutedForeground,
     marginTop: 2,
   },
-});
+}));

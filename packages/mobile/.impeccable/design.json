@@ -1,0 +1,779 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-16T06:24:08+00:00",
+  "title": "Design System: Finance Owl (iOS)",
+  "extensions": {
+    "colorMeta": {
+      "forest-ink": {
+        "role": "primary",
+        "displayName": "Forest Ink",
+        "tonalRamp": [
+          "#123a28",
+          "#1f6142",
+          "#2b885c",
+          "#37ae77",
+          "#51c890",
+          "#77d4a9",
+          "#9ee0c1",
+          "#c5edda"
+        ]
+      },
+      "forest-ink-dark": {
+        "role": "primary",
+        "displayName": "Forest Ink (night)",
+        "tonalRamp": [
+          "#153727",
+          "#245c42",
+          "#32815c",
+          "#40a576",
+          "#5abf90",
+          "#7ecda8",
+          "#a3dbc1",
+          "#c8eada"
+        ]
+      },
+      "forest-ink-soft": {
+        "role": "primary",
+        "displayName": "Forest Ink Soft",
+        "tonalRamp": [
+          "#212c25",
+          "#314f3d",
+          "#417255",
+          "#53926e",
+          "#77b18f",
+          "#9ec7af",
+          "#c6dccf",
+          "#e8eeea"
+        ]
+      },
+      "forest-ink-soft-dark": {
+        "role": "primary",
+        "displayName": "Forest Ink Soft (night)",
+        "tonalRamp": [
+          "#202d26",
+          "#2f503f",
+          "#3e7458",
+          "#509571",
+          "#74b492",
+          "#9bcab1",
+          "#c5ddd0",
+          "#e7eeea"
+        ]
+      },
+      "moss": {
+        "role": "secondary",
+        "displayName": "Moss",
+        "tonalRamp": [
+          "#183527",
+          "#285841",
+          "#377b5c",
+          "#479e76",
+          "#61b88f",
+          "#84c8a8",
+          "#a7d7c1",
+          "#cae7da"
+        ]
+      },
+      "moss-dark": {
+        "role": "secondary",
+        "displayName": "Moss (night)",
+        "tonalRamp": [
+          "#1e2e27",
+          "#2b5441",
+          "#387b5b",
+          "#479e76",
+          "#6bbc97",
+          "#96cfb4",
+          "#c2e0d2",
+          "#e6efeb"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "tonalRamp": [
+          "#30291d",
+          "#504430",
+          "#705f43",
+          "#8f7a56",
+          "#a99470",
+          "#bcac8f",
+          "#cfc3af",
+          "#e2dbcf"
+        ]
+      },
+      "paper-card": {
+        "role": "neutral",
+        "displayName": "Paper Card",
+        "tonalRamp": [
+          "#30291d",
+          "#504430",
+          "#705f43",
+          "#8f7a56",
+          "#a99470",
+          "#bcac8f",
+          "#cfc3af",
+          "#e2dbcf"
+        ]
+      },
+      "paper-tinted": {
+        "role": "neutral",
+        "displayName": "Paper Tinted",
+        "tonalRamp": [
+          "#2d281f",
+          "#4b4334",
+          "#695e49",
+          "#87785e",
+          "#a19278",
+          "#b6aa96",
+          "#cbc2b4",
+          "#e0dbd2"
+        ]
+      },
+      "paper-warm": {
+        "role": "neutral",
+        "displayName": "Paper Warm",
+        "tonalRamp": [
+          "#392813",
+          "#604220",
+          "#865c2d",
+          "#ac7739",
+          "#c69053",
+          "#d2a979",
+          "#dfc19f",
+          "#ecdac6"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "tonalRamp": [
+          "#21262c",
+          "#364049",
+          "#4c5967",
+          "#627384",
+          "#7b8c9d",
+          "#98a6b3",
+          "#b6bfc9",
+          "#d3d9de"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "tonalRamp": [
+          "#232629",
+          "#384047",
+          "#4c5966",
+          "#627383",
+          "#8594a3",
+          "#a8b2bd",
+          "#ccd1d7",
+          "#e9ebec"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "tonalRamp": [
+          "#22262a",
+          "#393f46",
+          "#505862",
+          "#67717e",
+          "#818a98",
+          "#9da4af",
+          "#b9bec6",
+          "#d5d8dd"
+        ]
+      },
+      "ink-subtle": {
+        "role": "neutral",
+        "displayName": "Ink Subtle",
+        "tonalRamp": [
+          "#242628",
+          "#3b3f45",
+          "#515761",
+          "#68707d",
+          "#8a929d",
+          "#acb1b9",
+          "#ced0d5",
+          "#eaeaec"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "tonalRamp": [
+          "#2d261f",
+          "#4b4034",
+          "#695949",
+          "#87735e",
+          "#a18c78",
+          "#b6a696",
+          "#cbbfb4",
+          "#e0d9d2"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "tonalRamp": [
+          "#2a2623",
+          "#494036",
+          "#69594a",
+          "#87735f",
+          "#a69481",
+          "#c0b3a5",
+          "#d8d1ca",
+          "#edebe9"
+        ]
+      },
+      "night": {
+        "role": "neutral",
+        "displayName": "Night",
+        "tonalRamp": [
+          "#21242c",
+          "#363d49",
+          "#4c5567",
+          "#626d84",
+          "#7b879d",
+          "#98a1b3",
+          "#b6bcc9",
+          "#d3d7de"
+        ]
+      },
+      "night-card": {
+        "role": "neutral",
+        "displayName": "Night Card",
+        "tonalRamp": [
+          "#21242c",
+          "#363d49",
+          "#4c5567",
+          "#626d84",
+          "#7b879d",
+          "#98a1b3",
+          "#b6bcc9",
+          "#d3d7de"
+        ]
+      },
+      "night-tinted": {
+        "role": "neutral",
+        "displayName": "Night Tinted",
+        "tonalRamp": [
+          "#22252a",
+          "#393e46",
+          "#505662",
+          "#676f7e",
+          "#818898",
+          "#9da3af",
+          "#b9bdc6",
+          "#d5d7dd"
+        ]
+      },
+      "night-warm": {
+        "role": "neutral",
+        "displayName": "Night Warm",
+        "tonalRamp": [
+          "#23272a",
+          "#374048",
+          "#4b5a68",
+          "#607485",
+          "#8395a5",
+          "#a6b3bf",
+          "#cbd2d7",
+          "#e9ebec"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "tonalRamp": [
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#8c8c8c",
+          "#a6a6a6",
+          "#bfbfbf",
+          "#d9d9d9"
+        ]
+      },
+      "night-ink-soft": {
+        "role": "neutral",
+        "displayName": "Night Ink Soft",
+        "tonalRamp": [
+          "#242628",
+          "#3b3e44",
+          "#525761",
+          "#69707c",
+          "#8b919d",
+          "#acb0b9",
+          "#ced0d4",
+          "#eaeaec"
+        ]
+      },
+      "night-ink-muted": {
+        "role": "neutral",
+        "displayName": "Night Ink Muted",
+        "tonalRamp": [
+          "#22252a",
+          "#393e46",
+          "#505662",
+          "#676f7e",
+          "#818898",
+          "#9da3af",
+          "#b9bdc6",
+          "#d5d7dd"
+        ]
+      },
+      "night-ink-subtle": {
+        "role": "neutral",
+        "displayName": "Night Ink Subtle",
+        "tonalRamp": [
+          "#252628",
+          "#3b3e44",
+          "#525760",
+          "#6a707c",
+          "#8b919d",
+          "#acb0b9",
+          "#ced0d4",
+          "#eaeaec"
+        ]
+      },
+      "night-hairline": {
+        "role": "neutral",
+        "displayName": "Night Hairline",
+        "tonalRamp": [
+          "#22252a",
+          "#393e46",
+          "#505662",
+          "#676f7e",
+          "#818898",
+          "#9da3af",
+          "#b9bdc6",
+          "#d5d7dd"
+        ]
+      },
+      "night-hairline-strong": {
+        "role": "neutral",
+        "displayName": "Night Hairline Strong",
+        "tonalRamp": [
+          "#242628",
+          "#3b3e45",
+          "#515662",
+          "#686f7e",
+          "#8a919e",
+          "#abb0ba",
+          "#cdd0d5",
+          "#eaeaec"
+        ]
+      },
+      "signal-error": {
+        "role": "error",
+        "displayName": "Signal Error",
+        "tonalRamp": [
+          "#351717",
+          "#671919",
+          "#9a1919",
+          "#c62020",
+          "#e14747",
+          "#ea7b7b",
+          "#edb5b5",
+          "#f3e3e3"
+        ]
+      },
+      "signal-error-dark": {
+        "role": "error",
+        "displayName": "Signal Error (night)",
+        "tonalRamp": [
+          "#351818",
+          "#661a1a",
+          "#981b1b",
+          "#c32323",
+          "#df4949",
+          "#e87d7d",
+          "#ecb6b6",
+          "#f2e3e3"
+        ]
+      },
+      "signal-success": {
+        "role": "success",
+        "displayName": "Signal Success",
+        "tonalRamp": [
+          "#163622",
+          "#176935",
+          "#159d47",
+          "#1cca5b",
+          "#43e57e",
+          "#78eda3",
+          "#b3efc9",
+          "#e2f3e8"
+        ]
+      },
+      "signal-success-dark": {
+        "role": "success",
+        "displayName": "Signal Success (night)",
+        "tonalRamp": [
+          "#173522",
+          "#196636",
+          "#1a9948",
+          "#21c45d",
+          "#48e080",
+          "#7ce9a4",
+          "#b5edca",
+          "#e3f3e8"
+        ]
+      },
+      "signal-warning": {
+        "role": "warning",
+        "displayName": "Signal Warning",
+        "tonalRamp": [
+          "#3a2b13",
+          "#724d0e",
+          "#ab6f07",
+          "#dc8f09",
+          "#f7ae31",
+          "#f9c56c",
+          "#f5dbad",
+          "#f5ede0"
+        ]
+      },
+      "signal-warning-dark": {
+        "role": "warning",
+        "displayName": "Signal Warning (night)",
+        "tonalRamp": [
+          "#493003",
+          "#7a4f05",
+          "#ab6f07",
+          "#dc8f09",
+          "#f6a823",
+          "#f8bc54",
+          "#facf85",
+          "#fce2b6"
+        ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim",
+        "canonical": "rgba(10, 10, 10, 0.25)"
+      },
+      "scrim-dark": {
+        "role": "neutral",
+        "displayName": "Scrim (night)",
+        "canonical": "rgba(10, 10, 10, 0.55)"
+      },
+      "data-1": {
+        "role": "data",
+        "displayName": "Data 1",
+        "tonalRamp": [
+          "#1d3026",
+          "#275840",
+          "#31825a",
+          "#3fa774",
+          "#63c495",
+          "#90d5b3",
+          "#bfe3d2",
+          "#e6f0eb"
+        ]
+      },
+      "data-2": {
+        "role": "data",
+        "displayName": "Data 2",
+        "tonalRamp": [
+          "#1b2e32",
+          "#22545d",
+          "#297b8a",
+          "#349eb1",
+          "#59bcce",
+          "#89cfdc",
+          "#bce0e6",
+          "#e4eff1"
+        ]
+      },
+      "data-3": {
+        "role": "data",
+        "displayName": "Data 3",
+        "tonalRamp": [
+          "#352917",
+          "#664719",
+          "#99651a",
+          "#c48221",
+          "#e0a248",
+          "#e9bd7c",
+          "#edd6b5",
+          "#f3ece3"
+        ]
+      },
+      "data-4": {
+        "role": "data",
+        "displayName": "Data 4",
+        "tonalRamp": [
+          "#31201c",
+          "#5b2f25",
+          "#863e2c",
+          "#ac5039",
+          "#ca735e",
+          "#d99b8c",
+          "#e5c5be",
+          "#f0e7e5"
+        ]
+      },
+      "data-5": {
+        "role": "data",
+        "displayName": "Data 5",
+        "tonalRamp": [
+          "#28202c",
+          "#45304f",
+          "#624073",
+          "#7e5294",
+          "#9f75b3",
+          "#ba9cc9",
+          "#d5c6dc",
+          "#ece7ee"
+        ]
+      },
+      "data-6": {
+        "role": "data",
+        "displayName": "Data 6",
+        "tonalRamp": [
+          "#1e252e",
+          "#2b3c54",
+          "#37537b",
+          "#476b9e",
+          "#6b8cbd",
+          "#95add0",
+          "#c2cee0",
+          "#e6eaef"
+        ]
+      },
+      "data-7": {
+        "role": "data",
+        "displayName": "Data 7",
+        "tonalRamp": [
+          "#2c301d",
+          "#505827",
+          "#738231",
+          "#94a73f",
+          "#b3c463",
+          "#c9d590",
+          "#dce3bf",
+          "#eef0e6"
+        ]
+      },
+      "data-8": {
+        "role": "data",
+        "displayName": "Data 8",
+        "tonalRamp": [
+          "#2e1f23",
+          "#532d38",
+          "#793a4d",
+          "#9b4a63",
+          "#ba6e85",
+          "#ce97a8",
+          "#dfc3cc",
+          "#efe7e9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The net-worth balance in the Dashboard hero only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Auth and lock screen titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings, summary figures, empty-state titles."
+      },
+      "nav-title": {
+        "displayName": "Nav Title",
+        "purpose": "Stack header and sheet titles, the user name on More."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Transaction names and reading text."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Button labels, row titles, links, input text."
+      },
+      "label": {
+        "displayName": "Wall Label",
+        "purpose": "All metadata: labels, date headers, counts, meta lines. Uppercase, tracked, muted."
+      },
+      "figure-mono": {
+        "displayName": "Figure Mono",
+        "purpose": "Secondary amounts and percentages, normal case, tabular."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "press-dim",
+        "value": "opacity 0.85",
+        "purpose": "Pressed state of a filled primary button."
+      },
+      {
+        "name": "sheet",
+        "value": "Modal animationType=\"slide\"",
+        "purpose": "Page sheets and bottom sheets use the native slide."
+      }
+    ],
+    "themeMechanism": {
+      "source": "src/utils/theme.ts",
+      "hooks": ["useColors()", "makeStyles(factory)"],
+      "lintGuard": "eslint.config.mjs no-restricted-syntax: raw colour literals and StyleSheet.create banned in packages/mobile outside theme.ts",
+      "fonts": "expo-font useFonts in app/_layout.tsx; each weight is a family",
+      "upstream": "lscaturchio.xyz/DESIGN.md"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action per view: Forest Ink, 44pt, dims to 85% when pressed.",
+      "html": "<button class=\"ds-btn-primary\">Create Budget</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 20px;border:0;border-radius:14px;background:#184e35;color:#fff;font-family:'Instrument Sans', ui-sans-serif, system-ui, sans-serif;font-size:13px;font-weight:600;cursor:pointer}.ds-btn-primary:active{opacity:.85}.ds-btn-primary:focus-visible{outline:2px solid #184e35;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Paper Card with a hairline; fills Paper Tinted when pressed.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 20px;border:1px solid #e2dbd5;border-radius:14px;background:#fbfaf9;color:#1a1f23;font-family:'Instrument Sans', ui-sans-serif, system-ui, sans-serif;font-size:13px;font-weight:600;cursor:pointer}.ds-btn-secondary:hover,.ds-btn-secondary:active{background:#eeece7}.ds-btn-secondary:focus-visible{outline:2px solid #184e35;outline-offset:2px}"
+    },
+    {
+      "name": "Sign Out",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Destructive action as an Error tint, never a solid red fill.",
+      "html": "<button class=\"ds-btn-signout\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9\"/></svg>Sign Out</button>",
+      "css": ".ds-btn-signout{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:16px;border:1px solid #a71b1b30;border-radius:14px;background:#a71b1b08;color:#a71b1b;font-family:'Instrument Sans', ui-sans-serif, system-ui, sans-serif;font-size:15px;font-weight:600;cursor:pointer}.ds-btn-signout:hover,.ds-btn-signout:active{background:#a71b1b18}.ds-btn-signout:focus-visible{outline:2px solid #a71b1b;outline-offset:2px}"
+    },
+    {
+      "name": "Net Worth Hero",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Wall label, Fraunces figure, mono meta on a flat hairline paper card.",
+      "html": "<div class=\"ds-hero\"><span class=\"ds-hero-label\">Net Worth</span><span class=\"ds-hero-value\">$47,656.76</span><span class=\"ds-hero-meta\">4 accounts &nbsp; $48,498.95 assets</span></div>",
+      "css": ".ds-hero{display:flex;flex-direction:column;gap:8px;max-width:22rem;padding:24px;border:1px solid #e2dbd5;border-radius:18px;background:#fbfaf9}.ds-hero-label,.ds-hero-meta{font-family:'IBM Plex Mono', ui-monospace, Menlo, monospace;font-size:11px;font-weight:500;letter-spacing:.8px;text-transform:uppercase;color:#606976}.ds-hero-value{font-family:Fraunces, ui-serif, Georgia, serif;font-size:36px;font-weight:600;letter-spacing:-.3px;color:#1a1f23;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Inset Grouped List",
+      "kind": "card",
+      "refersTo": "list-group",
+      "description": "Rows inside one hairline paper group, divided by hairlines, Paper Tinted on press.",
+      "html": "<div class=\"ds-group\"><a class=\"ds-group-row\" href=\"#\"><span class=\"ds-group-tile\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#363f48\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/></svg></span><span class=\"ds-group-text\"><span class=\"ds-group-title\">Security</span><span class=\"ds-group-sub\">Password, 2FA, and sessions</span></span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#6b7380\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 18l6-6-6-6\"/></svg></a><a class=\"ds-group-row\" href=\"#\"><span class=\"ds-group-tile\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#363f48\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3\"/></svg></span><span class=\"ds-group-text\"><span class=\"ds-group-title\">Data Export</span><span class=\"ds-group-sub\">Download your financial data</span></span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#6b7380\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 18l6-6-6-6\"/></svg></a></div>",
+      "css": ".ds-group{max-width:24rem;border:1px solid #e2dbd5;border-radius:14px;background:#fbfaf9;overflow:hidden;font-family:'Instrument Sans', ui-sans-serif, system-ui, sans-serif}.ds-group-row{display:flex;align-items:center;gap:16px;min-height:44px;padding:16px 20px;border-bottom:1px solid #e2dbd540;text-decoration:none}.ds-group-row:last-child{border-bottom:0}.ds-group-row:hover,.ds-group-row:active{background:#eeece7}.ds-group-row:focus-visible{outline:2px solid #184e35;outline-offset:-2px}.ds-group-tile{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#eeece7}.ds-group-text{display:flex;flex-direction:column;flex:1;min-width:0}.ds-group-title{font-size:13px;font-weight:600;color:#1a1f23}.ds-group-sub{margin-top:2px;font-size:11px;color:#606976}"
+    },
+    {
+      "name": "Field Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Paper Card, hairline, 8pt corners, 44pt tall.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Search transactions\" />",
+      "css": ".ds-input{min-height:44px;width:100%;max-width:20rem;box-sizing:border-box;padding:12px 16px;border:1px solid #e2dbd5;border-radius:8px;background:#fbfaf9;color:#1a1f23;font-family:'Instrument Sans', ui-sans-serif, system-ui, sans-serif;font-size:13px}.ds-input::placeholder{color:#6b7380}.ds-input:focus-visible{outline:2px solid #184e35;outline-offset:2px}"
+    },
+    {
+      "name": "Option Chip",
+      "kind": "chip",
+      "refersTo": "chip-option",
+      "description": "Budget period option; selected tints Forest Ink at 8% with a 60% border.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-chip--on\"><span class=\"ds-chip-l\">Monthly</span><span class=\"ds-chip-h\">Resets each month</span></button><button class=\"ds-chip\"><span class=\"ds-chip-l\">Weekly</span><span class=\"ds-chip-h\">Resets each week</span></button></div>",
+      "css": ".ds-chips{display:flex;gap:8px;max-width:24rem}.ds-chip{flex:1;display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:12px;border:1px solid #e2dbd5;border-radius:10px;background:#fbfaf9;font-family:'Instrument Sans', ui-sans-serif, system-ui, sans-serif;cursor:pointer;text-align:left}.ds-chip:active{background:#e2dbd5}.ds-chip:focus-visible{outline:2px solid #184e35;outline-offset:2px}.ds-chip-l{font-size:13px;font-weight:600;color:#1a1f23}.ds-chip-h{font-size:11px;color:#606976}.ds-chip--on{border-color:#184e3599;background:#184e3514}.ds-chip--on .ds-chip-l,.ds-chip--on .ds-chip-h{color:#184e35}"
+    },
+    {
+      "name": "Wall Label",
+      "kind": "custom",
+      "refersTo": "wall-label",
+      "description": "Mono uppercase metadata above every figure.",
+      "html": "<span class=\"ds-wall\">Monthly spending</span>",
+      "css": ".ds-wall{display:block;font-family:'IBM Plex Mono', ui-monospace, Menlo, monospace;font-size:11px;font-weight:500;letter-spacing:.8px;text-transform:uppercase;color:#606976}"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab-bar",
+      "description": "Native tabs on paper with a top hairline; Forest Ink when active.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab ds-tab--on\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z\"/></svg>Dashboard</a><a class=\"ds-tab\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M4 6h16M4 10h16M4 14h16M4 18h16\"/></svg>Transactions</a><a class=\"ds-tab\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/></svg>Budgets</a></nav>",
+      "css": ".ds-tabs{display:flex;max-width:24rem;padding:8px 0;border-top:1px solid #e2dbd5;background:#f9f8f5;font-family:'Instrument Sans', ui-sans-serif, system-ui, sans-serif}.ds-tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;font-size:11px;font-weight:500;color:#606976;text-decoration:none}.ds-tab--on{color:#184e35}.ds-tab:focus-visible{outline:2px solid #184e35;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Field Notebook, Kept at the Bank",
+    "overview": "**Creative North Star: \"The Field Notebook, Kept at the Bank\"**\n\nThis app does not have its own visual identity. It uses the owner's site system, defined in `lscaturchio.xyz/DESIGN.md` and its `.impeccable/design.json`, which all five of the owner's apps share. This file records how that system was translated to React Native in this package. Where the two files disagree on something web-specific (hover, `clamp()`, breakpoints, the noise grain), the site file covers the web and this file covers the app. On anything shared (palette, the three type voices, hairlines, the one pen), the site file wins. A change to the shared world is made there first.\n\nFinance Owl reads like a notebook of money. A balance appears as a record: a wall label in mono caps naming it (\"NET WORTH\"), the figure set in Fraunces, and the metadata (\"4 ACCOUNTS · $48,498.95 ASSETS\") in the same mono beneath it. The screen is warm paper (or night paper in dark mode). Surfaces are the same paper one shade lighter, edged with a sand hairline. Forest Ink is the only chromatic accent outside status and charts. Nothing floats and nothing glows. It is not a fintech dashboard of tinted tiles on slate.\n\nNative affordances are kept and dressed in the world rather than replaced: the stack header and tab bar, page-sheet modals, the system switch, `Alert`, and pull-to-refresh. The app adds three things the site doesn't have, all because it runs on a phone: every target is at least 44pt, lists are inset grouped, and there's a categorical `data` palette for chart and category marks.",
+    "keyCharacteristics": [
+      "Paper ground (#f9f8f5) with a cool night variant (#111317), chosen by `useColorScheme()` through `useColors()` and `makeStyles()`.",
+      "One pen: Forest Ink fills the single primary action on a view and marks selection, the active tab, links and positive pace.",
+      "Flat hairline surfaces: 1px sand borders, no shadow anywhere, headers and tab bar with shadows explicitly zeroed.",
+      "Three voices in separate font families: Fraunces speaks, Instrument Sans reads and operates, IBM Plex Mono catalogues.",
+      "Inset grouped lists: rows inside one bordered paper-card group, divided by 1px hairlines.",
+      "44pt minimum height on every button, input and tappable row."
+    ],
+    "rules": [
+      {
+        "name": "The One Pen Rule",
+        "body": "Forest Ink is the only chromatic accent outside status and data marks. It marks action, selection and positive pace, never area: a card is never filled with it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Data Is Not an Accent Rule",
+        "body": "The `data` palette colours category marks only: chart bars, legend dots, budget category initials and category dots. It never colours a button, a heading, a border or a background.",
+        "section": "colors"
+      },
+      {
+        "name": "The Token-Only Rule",
+        "body": "No raw colour literal and no `StyleSheet.create` exists in `packages/mobile` outside `src/utils/theme.ts`. The root `eslint.config.mjs` enforces this with `no-restricted-syntax` errors that point to `useColors()` and `makeStyles()`. Transparency is a two-digit alpha suffix on a palette hex (`colors.primary + '30'`), which is why every palette value is six-digit hex.",
+        "section": "colors"
+      },
+      {
+        "name": "The Wall Label Rule",
+        "body": "Every date, count, category and metadata line is set in `font.label`: mono, uppercase, tracked, muted. Metadata never uses the body or heading voice.",
+        "section": "typography"
+      },
+      {
+        "name": "The Serif Speaks Rule",
+        "body": "Fraunces appears only in headings, header titles and hero figures. Never on a button, an input, a tab label or a row title.",
+        "section": "typography"
+      },
+      {
+        "name": "The Family-Not-Weight Rule",
+        "body": "Pick the weight by spreading the `font` role. Setting `fontWeight` on a custom family falls back to the system face on iOS.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Paper Rule",
+        "body": "No shadow or elevation on any surface. A pressed control changes tint (to Paper Tinted, or to 85% opacity on a filled button). It doesn't lift or scale.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Sand Hairline Rule",
+        "body": "Containers and dividers are 1px of Hairline. Dividers inside a group may drop to 25% (`border + '40'`). A rule is never grey and never thicker than 1px. Progress tracks are the only filled use of the hairline colour.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every colour from `useColors()` or the `makeStyles((colors) => …)` callback, and build styles with `makeStyles` so light and dark compile once each.",
+      "**Do** spread a `font` role (`display`, `regular`, `medium`, `semibold`, `bold`, `mono`, `label`) instead of setting `fontWeight`.",
+      "**Do** put a mono wall label above every figure, and set dates, counts and metadata in `font.label`.",
+      "**Do** give each view at most one filled Forest Ink button. Everything else is a Paper Card secondary, a Forest Ink text link or a native control.",
+      "**Do** build lists as inset grouped Paper Card groups with 1px Hairline rules, and fill Paper Tinted on press.",
+      "**Do** give every button, input and tappable row a `minHeight` of 44.",
+      "**Do** keep the native header, tab bar, page sheets, switches and alerts, coloured from the palette.",
+      "**Do** use Fraunces with tabular figures for hero and summary money, and Plex Mono for secondary amounts."
+    ],
+    "donts": [
+      "**Don't** add `shadow*` or `elevation` to any surface. Separation is a hairline, a paper tint or the scrim.",
+      "**Don't** write a hex or `rgba()` literal, or call `StyleSheet.create`, outside `src/utils/theme.ts`. The lint guard rejects both.",
+      "**Don't** use a `data` colour for anything but chart and category marks.",
+      "**Don't** set Fraunces on controls, tab labels or row titles, or Plex Mono on headings or body text.",
+      "**Don't** introduce a second accent, or use the signal colours as decoration. They report status.",
+      "**Don't** use neutral grey for rules or surfaces. Light neutrals are warm paper and dark neutrals are cool night."
+    ]
+  }
+}

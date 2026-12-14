@@ -1,13 +1,14 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text } from 'react-native';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
-import { colors, fontSize, fontWeight, spacing } from '../utils/theme';
+import { fontSize, font, spacing, makeStyles } from '../utils/theme';
 
 /**
  * Banner displayed at the top of the tab navigator when the device is offline.
  * Amber/yellow background to be noticeable without blocking interaction.
  */
 export default function OfflineBanner() {
+  const styles = useStyles();
   const { isConnected, isInternetReachable } = useNetworkStatus();
 
   // Show banner when we know the device is offline
@@ -24,17 +25,17 @@ export default function OfflineBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   banner: {
-    backgroundColor: colors.accent[500],
+    backgroundColor: colors.warning,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
   },
   text: {
     fontSize: fontSize.xs,
-    fontWeight: fontWeight.semibold,
-    color: colors.surface[900],
+    ...font.semibold,
+    color: colors.background,
     textAlign: 'center',
   },
-});
+}));

@@ -1,8 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import type { Account } from '../types';
 import { formatCurrency } from '../utils/format';
-import { colors, fontSize, fontWeight, borderRadius, spacing } from '../utils/theme';
+import { useColors, fontSize, font, borderRadius, spacing, makeStyles } from '../utils/theme';
 
 interface AccountCardProps {
   account: Account;
@@ -17,16 +17,6 @@ const typeLabels: Record<string, string> = {
   loan: 'Loan',
   mortgage: 'Mortgage',
   other: 'Other',
-};
-
-const typeColors: Record<string, string> = {
-  checking: colors.primary[500],
-  savings: '#06b6d4',
-  credit_card: '#f97316',
-  investment: '#8b5cf6',
-  loan: colors.danger[500],
-  mortgage: colors.danger[400],
-  other: colors.surface[500],
 };
 
 function getTypeIcon(type: string): string {
@@ -49,7 +39,8 @@ function getTypeIcon(type: string): string {
 }
 
 export default function AccountCard({ account, onPress }: AccountCardProps) {
-  const accentColor = typeColors[account.type] ?? colors.surface[500];
+  const styles = useStyles();
+  const colors = useColors();
   const isLiability = ['credit_card', 'loan', 'mortgage'].includes(account.type);
 
   return (
@@ -58,8 +49,8 @@ export default function AccountCard({ account, onPress }: AccountCardProps) {
       onPress={() => onPress?.(account)}
     >
       <View style={styles.row}>
-        <View style={[styles.icon, { backgroundColor: accentColor + '20' }]}>
-          <Text style={[styles.iconText, { color: accentColor }]}>{getTypeIcon(account.type)}</Text>
+        <View style={styles.icon}>
+          <Text style={styles.iconText}>{getTypeIcon(account.type)}</Text>
         </View>
         <View style={styles.info}>
           <Text style={styles.name} numberOfLines={1}>
@@ -70,7 +61,9 @@ export default function AccountCard({ account, onPress }: AccountCardProps) {
             {account.institutionName ? ` - ${account.institutionName}` : ''}
           </Text>
         </View>
-        <Text style={[styles.balance, { color: isLiability ? colors.danger[400] : colors.white }]}>
+        <Text
+          style={[styles.balance, { color: isLiability ? colors.destructive : colors.foreground }]}
+        >
           {formatCurrency(account.currentBalance)}
         </Text>
       </View>
@@ -78,17 +71,14 @@ export default function AccountCard({ account, onPress }: AccountCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: {
-    backgroundColor: colors.surface[800],
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.surface[700] + '50',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.md,
+    minHeight: 64,
+    justifyContent: 'center',
   },
   pressed: {
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.muted,
   },
   row: {
     flexDirection: 'row',
@@ -99,12 +89,14 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: borderRadius.lg,
+    backgroundColor: colors.muted,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconText: {
     fontSize: fontSize.xs,
-    fontWeight: fontWeight.bold,
+    ...font.bold,
+    color: colors.foregroundSoft,
   },
   info: {
     flex: 1,
@@ -112,17 +104,18 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.medium,
-    color: colors.white,
+    ...font.medium,
+    color: colors.foreground,
   },
   meta: {
     fontSize: fontSize.xs,
-    color: colors.surface[500],
+    ...font.label,
+    color: colors.subtleForeground,
     marginTop: 2,
   },
   balance: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.bold,
+    ...font.bold,
     fontVariant: ['tabular-nums'],
   },
-});
+}));

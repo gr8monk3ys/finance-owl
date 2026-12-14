@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   RefreshControl,
-  StyleSheet,
   Pressable,
   Modal,
   ActivityIndicator,
@@ -20,7 +19,14 @@ import { hapticFeedback } from '../../src/native';
 import { useAuthStore } from '../../src/stores/auth';
 import type { Budget, BudgetSummary, BudgetPeriod, Category } from '../../src/types';
 import { formatCurrencyCompact } from '../../src/utils/format';
-import { colors, fontSize, fontWeight, borderRadius, spacing } from '../../src/utils/theme';
+import {
+  useColors,
+  fontSize,
+  font,
+  borderRadius,
+  spacing,
+  makeStyles,
+} from '../../src/utils/theme';
 
 const CREATE_PERIOD_OPTIONS: Array<{
   value: BudgetPeriod;
@@ -75,6 +81,8 @@ function getCategorySubtitle(category: Category, categories: Category[]): string
 }
 
 export default function BudgetsScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { isAuthenticated } = useAuthStore();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -221,10 +229,10 @@ export default function BudgetsScreen() {
   }
 
   function getOverallProgressColor(): string {
-    if (!summary) return colors.primary[500];
-    if (summary.percentUsed >= 100) return colors.danger[500];
-    if (summary.percentUsed >= 80) return colors.accent[500];
-    return colors.primary[500];
+    if (!summary) return colors.primary;
+    if (summary.percentUsed >= 100) return colors.destructive;
+    if (summary.percentUsed >= 80) return colors.warning;
+    return colors.primary;
   }
 
   function renderCategoryOption(category: Category, indentLevel: 0 | 1 = 0) {
@@ -246,7 +254,7 @@ export default function BudgetsScreen() {
         <View
           style={[
             styles.categorySwatch,
-            { backgroundColor: category.color ?? colors.surface[500] },
+            { backgroundColor: category.color ?? colors.subtleForeground },
           ]}
         />
         <View style={styles.categoryOptionCopy}>
@@ -268,7 +276,7 @@ export default function BudgetsScreen() {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary[500]} />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -281,8 +289,8 @@ export default function BudgetsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={colors.primary[500]}
-            colors={[colors.primary[500]]}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
           />
         }
       >
@@ -341,7 +349,6 @@ export default function BudgetsScreen() {
 
         {budgets.length === 0 ? (
           <View style={styles.emptyState}>
-            <Text style={styles.emptyEyebrow}>Start with one focused category</Text>
             <Text style={styles.emptyTitle}>No budgets yet</Text>
             <Text style={styles.emptySubtitle}>
               Create your first budget by picking a category and setting a limit. Parent categories
@@ -413,7 +420,7 @@ export default function BudgetsScreen() {
                           style={[
                             styles.categorySwatch,
                             {
-                              backgroundColor: selectedCategory.color ?? colors.surface[500],
+                              backgroundColor: selectedCategory.color ?? colors.subtleForeground,
                             },
                           ]}
                         />
@@ -451,7 +458,7 @@ export default function BudgetsScreen() {
                       setCreateError('');
                     }}
                     placeholder="500.00"
-                    placeholderTextColor={colors.surface[500]}
+                    placeholderTextColor={colors.subtleForeground}
                     keyboardType="decimal-pad"
                     returnKeyType="done"
                   />
@@ -573,7 +580,7 @@ export default function BudgetsScreen() {
 
             {categoriesLoading ? (
               <View style={styles.pickerLoadingState}>
-                <ActivityIndicator size="small" color={colors.primary[500]} />
+                <ActivityIndicator size="small" color={colors.primary} />
                 <Text style={styles.pickerLoadingText}>Loading categories...</Text>
               </View>
             ) : topLevelCategories.length === 0 ? (
@@ -605,10 +612,10 @@ export default function BudgetsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.surface[900],
+    backgroundColor: colors.background,
   },
   content: {
     padding: spacing.lg,
@@ -619,7 +626,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface[900],
+    backgroundColor: colors.background,
   },
   summaryRow: {
     flexDirection: 'row',
@@ -627,29 +634,29 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     flex: 1,
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
+    borderColor: colors.border,
     padding: spacing.lg,
   },
   summaryLabel: {
     fontSize: fontSize.xs,
-    fontWeight: fontWeight.medium,
-    color: colors.surface[400],
+    ...font.label,
+    color: colors.mutedForeground,
   },
   summaryValue: {
     fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
     marginTop: spacing.xs,
     fontVariant: ['tabular-nums'],
   },
   overallCard: {
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
+    borderColor: colors.border,
     padding: spacing.lg,
     gap: spacing.sm,
   },
@@ -659,17 +666,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   overallLabel: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-    color: colors.surface[400],
+    fontSize: fontSize.xs,
+    ...font.label,
+    color: colors.mutedForeground,
   },
   overallPercent: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
+    ...font.label,
   },
   progressTrack: {
     height: 10,
-    backgroundColor: colors.surface[700] + '99',
+    backgroundColor: colors.border + '99',
     borderRadius: borderRadius.full,
     overflow: 'hidden',
   },
@@ -684,29 +691,34 @@ const styles = StyleSheet.create({
   },
   statOnTrack: {
     fontSize: fontSize.xs,
-    color: colors.primary[400],
+    ...font.label,
+    color: colors.primary,
   },
   statNearLimit: {
     fontSize: fontSize.xs,
-    color: colors.accent[400],
+    ...font.label,
+    color: colors.warning,
   },
   statOverBudget: {
     fontSize: fontSize.xs,
-    color: colors.danger[400],
+    ...font.label,
+    color: colors.destructive,
   },
   createButton: {
-    backgroundColor: colors.primary[600],
-    borderRadius: borderRadius.lg,
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.xl,
     paddingVertical: spacing.md,
     alignItems: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   createButtonPressed: {
-    backgroundColor: colors.primary[500],
+    opacity: 0.85,
   },
   createButtonText: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.onPrimary,
   },
   budgetList: {
     gap: spacing.md,
@@ -715,27 +727,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing['5xl'],
     paddingHorizontal: spacing['2xl'],
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
-  },
-  emptyEyebrow: {
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.semibold,
-    color: colors.primary[400],
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-    marginBottom: spacing.sm,
+    borderColor: colors.border,
   },
   emptyTitle: {
     fontSize: fontSize.lg,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
   },
   emptySubtitle: {
     fontSize: fontSize.sm,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     textAlign: 'center',
     marginTop: spacing.sm,
     lineHeight: 20,
@@ -743,18 +748,20 @@ const styles = StyleSheet.create({
   },
   emptyActionButton: {
     marginTop: spacing.lg,
-    backgroundColor: colors.primary[600],
-    borderRadius: borderRadius.lg,
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.xl,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   emptyActionButtonPressed: {
-    backgroundColor: colors.primary[500],
+    opacity: 0.85,
   },
   emptyActionButtonText: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.onPrimary,
   },
   modalOverlay: {
     flex: 1,
@@ -762,11 +769,11 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: colors.scrim,
   },
   modalContent: {
     maxHeight: '90%',
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderTopLeftRadius: borderRadius['2xl'],
     borderTopRightRadius: borderRadius['2xl'],
     paddingHorizontal: spacing['2xl'],
@@ -781,7 +788,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.surface[600],
+    backgroundColor: colors.borderStrong,
     alignSelf: 'center',
     marginBottom: spacing.lg,
   },
@@ -790,36 +797,39 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
   },
   modalSubtitle: {
     fontSize: fontSize.sm,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     lineHeight: 20,
   },
   errorBox: {
-    backgroundColor: colors.danger[500] + '15',
+    backgroundColor: colors.destructive + '15',
     borderWidth: 1,
-    borderColor: colors.danger[500] + '30',
+    borderColor: colors.destructive + '30',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
   },
   errorText: {
     fontSize: fontSize.sm,
-    color: colors.danger[400],
+    ...font.regular,
+    color: colors.destructive,
     lineHeight: 20,
   },
   noticeBox: {
-    backgroundColor: colors.accent[500] + '12',
+    backgroundColor: colors.warning + '12',
     borderWidth: 1,
-    borderColor: colors.accent[500] + '30',
+    borderColor: colors.warning + '30',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
   },
   noticeText: {
     fontSize: fontSize.sm,
-    color: colors.accent[400],
+    ...font.regular,
+    color: colors.warning,
     lineHeight: 20,
   },
   formGroup: {
@@ -827,14 +837,14 @@ const styles = StyleSheet.create({
   },
   formLabel: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-    color: colors.surface[300],
+    ...font.medium,
+    color: colors.foregroundSoft,
   },
   categoryTrigger: {
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.surface[600] + '80',
-    borderRadius: borderRadius.lg,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     flexDirection: 'row',
@@ -843,7 +853,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   categoryTriggerPressed: {
-    backgroundColor: colors.surface[700],
+    backgroundColor: colors.border,
   },
   categoryTriggerContent: {
     flex: 1,
@@ -857,21 +867,23 @@ const styles = StyleSheet.create({
   },
   categoryTriggerLabel: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.foreground,
   },
   categoryTriggerHint: {
     fontSize: fontSize.xs,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
   },
   categoryTriggerPlaceholder: {
     fontSize: fontSize.base,
-    color: colors.surface[500],
+    ...font.regular,
+    color: colors.subtleForeground,
   },
   categoryTriggerAction: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.primary[400],
+    ...font.semibold,
+    color: colors.primary,
   },
   categorySwatch: {
     width: 12,
@@ -881,23 +893,24 @@ const styles = StyleSheet.create({
   amountField: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.surface[600] + '80',
-    borderRadius: borderRadius.lg,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
     paddingHorizontal: spacing.lg,
   },
   amountPrefix: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: colors.surface[300],
+    ...font.semibold,
+    color: colors.foregroundSoft,
     marginRight: spacing.sm,
   },
   amountInput: {
     flex: 1,
     paddingVertical: spacing.md,
     fontSize: fontSize.base,
-    color: colors.white,
+    ...font.regular,
+    color: colors.foreground,
   },
   periodGrid: {
     flexDirection: 'row',
@@ -907,36 +920,37 @@ const styles = StyleSheet.create({
   periodChip: {
     minWidth: '48%',
     flexGrow: 1,
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.surface[600] + '80',
+    borderColor: colors.border,
     borderRadius: borderRadius.lg,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     gap: 4,
   },
   periodChipSelected: {
-    borderColor: colors.primary[500] + '99',
-    backgroundColor: colors.primary[600] + '14',
+    borderColor: colors.primary + '99',
+    backgroundColor: colors.primary + '14',
   },
   periodChipPressed: {
-    backgroundColor: colors.surface[700],
+    backgroundColor: colors.border,
   },
   periodChipLabel: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.foreground,
   },
   periodChipLabelSelected: {
-    color: colors.primary[300],
+    color: colors.primary,
   },
   periodChipHint: {
     fontSize: fontSize.xs,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     lineHeight: 16,
   },
   periodChipHintSelected: {
-    color: colors.primary[200],
+    color: colors.primary,
   },
   modalActions: {
     flexDirection: 'row',
@@ -947,42 +961,44 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.surface[600] + '80',
+    borderColor: colors.border,
     paddingVertical: spacing.md,
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.card,
+    minHeight: 44,
   },
   secondaryButtonPressed: {
-    backgroundColor: colors.surface[700],
+    backgroundColor: colors.muted,
   },
   secondaryButtonText: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.surface[200],
+    ...font.semibold,
+    color: colors.foreground,
   },
   primaryButton: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.xl,
     paddingVertical: spacing.md,
-    backgroundColor: colors.primary[600],
+    backgroundColor: colors.primary,
+    minHeight: 44,
   },
   primaryButtonDisabled: {
-    backgroundColor: colors.surface[600],
+    opacity: 0.5,
   },
   primaryButtonPressed: {
-    backgroundColor: colors.primary[500],
+    opacity: 0.85,
   },
   primaryButtonText: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.onPrimary,
   },
   pickerContent: {
     maxHeight: '82%',
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderTopLeftRadius: borderRadius['2xl'],
     borderTopRightRadius: borderRadius['2xl'],
     paddingHorizontal: spacing['2xl'],
@@ -1000,20 +1016,22 @@ const styles = StyleSheet.create({
   },
   pickerDoneButton: {
     alignSelf: 'flex-start',
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.xl,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.muted,
     borderWidth: 1,
-    borderColor: colors.surface[600] + '80',
+    borderColor: colors.border,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   pickerDoneButtonPressed: {
-    backgroundColor: colors.surface[700],
+    backgroundColor: colors.border,
   },
   pickerDoneButtonText: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.primary[300],
+    ...font.semibold,
+    color: colors.primary,
   },
   pickerLoadingState: {
     alignItems: 'center',
@@ -1023,7 +1041,8 @@ const styles = StyleSheet.create({
   },
   pickerLoadingText: {
     fontSize: fontSize.sm,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
   },
   pickerEmptyState: {
     alignItems: 'center',
@@ -1032,12 +1051,13 @@ const styles = StyleSheet.create({
   },
   pickerEmptyTitle: {
     fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
   },
   pickerEmptySubtitle: {
     fontSize: fontSize.sm,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -1052,9 +1072,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: colors.surface[750],
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
+    borderColor: colors.border,
     borderRadius: borderRadius.lg,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -1063,23 +1083,24 @@ const styles = StyleSheet.create({
     marginLeft: spacing.lg,
   },
   categoryOptionSelected: {
-    borderColor: colors.primary[500] + '90',
-    backgroundColor: colors.primary[600] + '16',
+    borderColor: colors.primary + '90',
+    backgroundColor: colors.primary + '16',
   },
   categoryOptionPressed: {
-    backgroundColor: colors.surface[700],
+    backgroundColor: colors.border,
   },
   categoryOptionCopy: {
     flex: 1,
   },
   categoryOptionTitle: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.foreground,
   },
   categoryOptionSubtitle: {
     fontSize: fontSize.xs,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     marginTop: 2,
   },
   categorySelectionIndicator: {
@@ -1087,10 +1108,10 @@ const styles = StyleSheet.create({
     height: 14,
     borderRadius: borderRadius.full,
     borderWidth: 2,
-    borderColor: colors.surface[500],
+    borderColor: colors.subtleForeground,
   },
   categorySelectionIndicatorActive: {
-    backgroundColor: colors.primary[500],
-    borderColor: colors.primary[500],
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
-});
+}));

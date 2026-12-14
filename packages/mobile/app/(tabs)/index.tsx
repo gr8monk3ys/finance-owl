@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   RefreshControl,
-  StyleSheet,
   Pressable,
   ActivityIndicator,
   Alert,
@@ -30,9 +29,18 @@ import TransactionItem from '../../src/components/TransactionItem';
 import HealthScoreCircle from '../../src/components/HealthScoreCircle';
 import SpendingChart from '../../src/components/SpendingChart';
 import { formatCurrency, formatCurrencyCompact } from '../../src/utils/format';
-import { colors, fontSize, fontWeight, borderRadius, spacing } from '../../src/utils/theme';
+import {
+  useColors,
+  fontSize,
+  font,
+  borderRadius,
+  spacing,
+  makeStyles,
+} from '../../src/utils/theme';
 
 export default function DashboardScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { isAuthenticated } = useAuthStore();
   const webUrl = process.env.EXPO_PUBLIC_WEB_URL?.replace(/\/$/, '') ?? null;
@@ -159,7 +167,7 @@ export default function DashboardScreen() {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary[500]} />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -175,8 +183,8 @@ export default function DashboardScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={colors.primary[500]}
-          colors={[colors.primary[500]]}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
         />
       }
     >
@@ -184,9 +192,6 @@ export default function DashboardScreen() {
 
       {/* Net Worth Hero */}
       <View style={styles.netWorthCard}>
-        <View style={styles.netWorthBadge}>
-          <Text style={styles.netWorthBadgeText}>$</Text>
-        </View>
         <Text style={styles.netWorthLabel}>Net Worth</Text>
         <Text
           style={[styles.netWorthValue, (netWorth?.netWorth ?? 0) < 0 && styles.netWorthNegative]}
@@ -208,7 +213,7 @@ export default function DashboardScreen() {
 
       {/* Spending + Budget Row */}
       <View style={styles.summaryRow}>
-        <View style={styles.summaryCardBlue}>
+        <View style={styles.summaryCard}>
           <Text style={styles.summaryLabel}>Monthly Spending</Text>
           <Text style={styles.summaryValue}>{formatCurrencyCompact(monthlySpending)}</Text>
         </View>
@@ -220,8 +225,7 @@ export default function DashboardScreen() {
                 style={[
                   styles.summaryValue,
                   {
-                    color:
-                      budgetSummary.totalRemaining >= 0 ? colors.primary[400] : colors.danger[400],
+                    color: budgetSummary.totalRemaining >= 0 ? colors.primary : colors.destructive,
                   },
                 ]}
               >
@@ -235,10 +239,10 @@ export default function DashboardScreen() {
                       width: `${Math.min(budgetSummary.percentUsed, 100)}%`,
                       backgroundColor:
                         budgetSummary.percentUsed >= 100
-                          ? colors.danger[500]
+                          ? colors.destructive
                           : budgetSummary.percentUsed >= 80
-                            ? colors.accent[500]
-                            : colors.primary[500],
+                            ? colors.warning
+                            : colors.primary,
                     },
                   ]}
                 />
@@ -288,10 +292,10 @@ export default function DashboardScreen() {
               const pct = Math.min(budget.percentUsed, 100);
               const barColor =
                 budget.percentUsed >= 100
-                  ? colors.danger[500]
+                  ? colors.destructive
                   : budget.percentUsed >= 80
-                    ? colors.accent[500]
-                    : colors.primary[500];
+                    ? colors.warning
+                    : colors.primary;
               return (
                 <View key={budget.id} style={styles.budgetProgressItem}>
                   <View style={styles.budgetProgressHeader}>
@@ -328,8 +332,10 @@ export default function DashboardScreen() {
             {accounts
               .filter((a) => !a.isHidden)
               .slice(0, 4)
-              .map((account) => (
-                <AccountCard key={account.id} account={account} />
+              .map((account, i) => (
+                <View key={account.id} style={i > 0 && styles.rowDivider}>
+                  <AccountCard account={account} />
+                </View>
               ))}
           </View>
         </View>
@@ -345,8 +351,10 @@ export default function DashboardScreen() {
             </Pressable>
           </View>
           <View style={styles.transactionList}>
-            {recentTransactions.map((tx) => (
-              <TransactionItem key={tx.id} transaction={tx} />
+            {recentTransactions.map((tx, i) => (
+              <View key={tx.id} style={i > 0 && styles.rowDivider}>
+                <TransactionItem transaction={tx} />
+              </View>
             ))}
           </View>
         </View>
@@ -355,10 +363,6 @@ export default function DashboardScreen() {
       {/* ── Empty State ────────────────────────────────────────────────── */}
       {!hasData && (
         <View style={styles.emptyState}>
-          <View style={styles.emptyIcon}>
-            <Text style={styles.emptyIconText}>$</Text>
-          </View>
-          <Text style={styles.emptyEyebrow}>Set up your money view</Text>
           <Text style={styles.emptyTitle}>Welcome to Finance Owl</Text>
           <Text style={styles.emptySubtitle}>
             Get started by linking your bank accounts. We will automatically track your spending,
@@ -393,59 +397,45 @@ export default function DashboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.surface[900],
+    backgroundColor: colors.background,
   },
   content: {
     padding: spacing.lg,
     paddingBottom: spacing['4xl'],
-    gap: spacing.xl,
+    gap: spacing['3xl'],
   },
   loadingContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface[900],
+    backgroundColor: colors.background,
   },
 
   // Net Worth
   netWorthCard: {
-    backgroundColor: colors.primary[950],
+    backgroundColor: colors.card,
     borderRadius: borderRadius['2xl'],
     borderWidth: 1,
-    borderColor: colors.primary[800] + '60',
+    borderColor: colors.border,
     padding: spacing['2xl'],
   },
-  netWorthBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: borderRadius.lg,
-    backgroundColor: colors.primary[500] + '20',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  netWorthBadgeText: {
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.bold,
-    color: colors.primary[400],
-  },
   netWorthLabel: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-    color: colors.primary[300] + 'CC',
+    fontSize: fontSize.xs,
+    ...font.label,
+    color: colors.mutedForeground,
   },
   netWorthValue: {
     fontSize: fontSize['4xl'],
-    fontWeight: fontWeight.bold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
     marginTop: spacing.sm,
     fontVariant: ['tabular-nums'],
   },
   netWorthNegative: {
-    color: colors.danger[400],
+    color: colors.destructive,
   },
   netWorthMeta: {
     flexDirection: 'row',
@@ -453,12 +443,14 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   netWorthMetaText: {
-    fontSize: fontSize.sm,
-    color: colors.surface[400],
+    fontSize: fontSize.xs,
+    ...font.label,
+    color: colors.mutedForeground,
   },
   netWorthAssetsText: {
-    fontSize: fontSize.sm,
-    color: colors.primary[400],
+    fontSize: fontSize.xs,
+    ...font.label,
+    color: colors.mutedForeground,
   },
 
   // Summary row
@@ -468,41 +460,33 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     flex: 1,
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
-    padding: spacing.lg,
-  },
-  summaryCardBlue: {
-    flex: 1,
-    backgroundColor: colors.surface[800],
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: '#1e3a5f80',
+    borderColor: colors.border,
     padding: spacing.lg,
   },
   summaryLabel: {
     fontSize: fontSize.xs,
-    fontWeight: fontWeight.medium,
-    color: colors.surface[400],
+    ...font.label,
+    color: colors.mutedForeground,
   },
   summaryValue: {
     fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
     marginTop: spacing.xs,
     fontVariant: ['tabular-nums'],
   },
   summaryValueMuted: {
     fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
-    color: colors.surface[500],
+    ...font.display,
+    color: colors.subtleForeground,
     marginTop: spacing.xs,
   },
   miniProgressTrack: {
     height: 5,
-    backgroundColor: colors.surface[700],
+    backgroundColor: colors.border,
     borderRadius: borderRadius.full,
     overflow: 'hidden',
     marginTop: spacing.sm,
@@ -512,8 +496,9 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.full,
   },
   miniProgressLabel: {
-    fontSize: 10,
-    color: colors.surface[500],
+    fontSize: fontSize.xs,
+    ...font.label,
+    color: colors.subtleForeground,
     marginTop: 3,
   },
 
@@ -527,42 +512,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sectionTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    fontSize: fontSize.xl,
+    ...font.display,
+    color: colors.foreground,
   },
   sectionLink: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-    color: colors.primary[400],
+    ...font.medium,
+    color: colors.primary,
   },
 
   // Chart
   chartCard: {
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
+    borderColor: colors.border,
     padding: spacing.xl,
     alignItems: 'center',
   },
 
   // Health
   healthCard: {
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
+    borderColor: colors.border,
     padding: spacing['2xl'],
     alignItems: 'center',
   },
 
   // Budget progress
   budgetProgressList: {
-    backgroundColor: colors.surface[800],
+    backgroundColor: colors.card,
     borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.surface[700] + '80',
+    borderColor: colors.border,
     padding: spacing.lg,
     gap: spacing.lg,
   },
@@ -576,17 +561,18 @@ const styles = StyleSheet.create({
   },
   budgetProgressName: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-    color: colors.white,
+    ...font.medium,
+    color: colors.foreground,
   },
   budgetProgressAmount: {
     fontSize: fontSize.xs,
-    color: colors.surface[400],
+    ...font.mono,
+    color: colors.mutedForeground,
     fontVariant: ['tabular-nums'],
   },
   progressTrack: {
     height: 8,
-    backgroundColor: colors.surface[700] + '99',
+    backgroundColor: colors.border + '99',
     borderRadius: borderRadius.full,
     overflow: 'hidden',
   },
@@ -597,12 +583,24 @@ const styles = StyleSheet.create({
 
   // Account list
   accountList: {
-    gap: spacing.sm,
+    backgroundColor: colors.card,
+    borderRadius: borderRadius['2xl'],
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.lg,
+  },
+  rowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
 
   // Transaction list
   transactionList: {
-    gap: spacing.sm,
+    backgroundColor: colors.card,
+    borderRadius: borderRadius['2xl'],
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.lg,
   },
 
   // Empty state
@@ -611,36 +609,15 @@ const styles = StyleSheet.create({
     paddingVertical: spacing['5xl'],
     paddingHorizontal: spacing['2xl'],
   },
-  emptyIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: borderRadius['2xl'],
-    backgroundColor: colors.primary[500] + '15',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing['2xl'],
-  },
-  emptyIconText: {
-    fontSize: fontSize['3xl'],
-    fontWeight: fontWeight.bold,
-    color: colors.primary[400] + '99',
-  },
-  emptyEyebrow: {
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.semibold,
-    color: colors.primary[400],
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-    marginBottom: spacing.sm,
-  },
   emptyTitle: {
     fontSize: fontSize.xl,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.display,
+    color: colors.foreground,
   },
   emptySubtitle: {
     fontSize: fontSize.sm,
-    color: colors.surface[400],
+    ...font.regular,
+    color: colors.mutedForeground,
     textAlign: 'center',
     marginTop: spacing.sm,
     lineHeight: 20,
@@ -652,41 +629,46 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
   },
   emptyPrimaryButton: {
-    backgroundColor: colors.primary[600],
-    borderRadius: borderRadius.lg,
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.xl,
     paddingVertical: spacing.md,
     alignItems: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   emptyPrimaryButtonPressed: {
-    backgroundColor: colors.primary[500],
+    opacity: 0.85,
   },
   emptyPrimaryButtonText: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.white,
+    ...font.semibold,
+    color: colors.onPrimary,
   },
   emptySecondaryButton: {
-    backgroundColor: colors.surface[750],
-    borderRadius: borderRadius.lg,
+    backgroundColor: colors.card,
+    borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.surface[600] + '80',
+    borderColor: colors.border,
     paddingVertical: spacing.md,
     alignItems: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   emptySecondaryButtonPressed: {
-    backgroundColor: colors.surface[700],
+    backgroundColor: colors.muted,
   },
   emptySecondaryButtonText: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.surface[200],
+    ...font.semibold,
+    color: colors.foreground,
   },
   emptyFootnote: {
     fontSize: fontSize.xs,
-    color: colors.surface[500],
+    ...font.regular,
+    color: colors.subtleForeground,
     textAlign: 'center',
     lineHeight: 18,
     marginTop: spacing.md,
     maxWidth: 280,
   },
-});
+}));
