@@ -41,6 +41,7 @@ import {
   categorizationRules,
   categorizationCorrections,
 } from '../../database/schema/categories';
+import { householdMembers, sharedAccounts } from '../../database/schema/households';
 import { firstRow } from '../../common/db/first-row';
 
 /** Grace period before actual deletion: 14 days. */
@@ -294,6 +295,10 @@ export class AccountDeletionService {
           await tx.delete(budgetAlerts).where(eq(budgetAlerts.budgetId, budget.id));
           await tx.delete(budgetPeriods).where(eq(budgetPeriods.budgetId, budget.id));
         }
+
+        // Household rows reference the user and their accounts without ON DELETE CASCADE
+        await tx.delete(sharedAccounts).where(eq(sharedAccounts.sharedBy, userId));
+        await tx.delete(householdMembers).where(eq(householdMembers.userId, userId));
 
         // Now delete the main tables
         await tx.delete(transactions).where(eq(transactions.userId, userId));

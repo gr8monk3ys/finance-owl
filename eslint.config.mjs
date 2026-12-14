@@ -77,7 +77,6 @@ export default tseslint.config(
     // migrated yet. Remove each entry when its module moves to a *.integration.spec.ts;
     // do not add new ones.
     files: [
-      'packages/backend/src/modules/account-deletion/account-deletion.service.spec.ts',
       'packages/backend/src/modules/bank-sync/bank-sync.service.spec.ts',
       'packages/backend/src/modules/bank-sync/plaid-sync.service.spec.ts',
       'packages/backend/src/modules/billing/billing.service.spec.ts',

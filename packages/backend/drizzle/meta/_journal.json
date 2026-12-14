@@ -29,6 +29,13 @@
       "when": 1788989201066,
       "tag": "0003_overconfident_celestials",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797225000988,
+      "tag": "0004_restore_data_deletion_requests",
+      "breakpoints": true
     }
   ]
 }
