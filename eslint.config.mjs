@@ -80,7 +80,6 @@ export default tseslint.config(
       'packages/backend/src/modules/billing/billing.service.spec.ts',
       'packages/backend/src/modules/categories/auto-categorization.service.spec.ts',
       'packages/backend/src/modules/categories/laya-categorizer.service.spec.ts',
-      'packages/backend/src/modules/import/import.service.spec.ts',
       'packages/backend/src/modules/notifications/notifications.service.spec.ts',
       'packages/backend/src/modules/notifications/notification-trigger.service.spec.ts',
       'packages/backend/src/modules/savings-goals/savings-goals.service.spec.ts',

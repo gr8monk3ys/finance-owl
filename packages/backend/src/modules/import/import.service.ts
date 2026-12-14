@@ -494,6 +494,11 @@ export class ImportService {
 
   // ── Preview & Import ──────────────────────────────────────────────────
 
+  /** Stored amounts are numeric strings ("4.5000"), parsed ones are numbers, so both go through Number. */
+  private duplicateKey(tx: { date: string; amount: number | string; name: string }): string {
+    return `${tx.date}|${Number(tx.amount)}|${tx.name.toLowerCase().trim()}`;
+  }
+
   async previewImport(
     userId: string,
     parsed: ParsedTransaction[],
@@ -510,12 +515,10 @@ export class ImportService {
         and(eq(schema.transactions.userId, userId), eq(schema.transactions.accountId, accountId)),
       );
 
-    const existingSet = new Set(
-      existing.map((t) => `${t.date}|${t.amount}|${t.name.toLowerCase().trim()}`),
-    );
+    const existingSet = new Set(existing.map((t) => this.duplicateKey(t)));
 
     return parsed.map((tx, idx) => {
-      const key = `${tx.date}|${tx.amount}|${tx.name.toLowerCase().trim()}`;
+      const key = this.duplicateKey(tx);
       return {
         ...tx,
         isDuplicate: existingSet.has(key),
@@ -562,9 +565,7 @@ export class ImportService {
         and(eq(schema.transactions.userId, userId), eq(schema.transactions.accountId, accountId)),
       );
 
-    const existingSet = new Set(
-      existing.map((t) => `${t.date}|${t.amount}|${t.name.toLowerCase().trim()}`),
-    );
+    const existingSet = new Set(existing.map((t) => this.duplicateKey(t)));
 
     let importedCount = 0;
     let skippedCount = 0;
@@ -575,7 +576,7 @@ export class ImportService {
     const layaResults = new Map<string, ImportCategorization | null>();
 
     for (const tx of transactions) {
-      const key = `${tx.date}|${tx.amount}|${tx.name.toLowerCase().trim()}`;
+      const key = this.duplicateKey(tx);
       const isDuplicate = existingSet.has(key);
 
       if (isDuplicate) {
