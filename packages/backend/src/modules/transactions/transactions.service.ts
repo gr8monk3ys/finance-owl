@@ -5,7 +5,7 @@ import {
   BadRequestException,
   Optional,
 } from '@nestjs/common';
-import { eq, and, gte, lte, ilike, desc, sql, count, isNull, or } from 'drizzle-orm';
+import { eq, and, gte, lte, ilike, desc, count, isNull, or } from 'drizzle-orm';
 import { DATABASE_TOKEN, type DrizzleDB } from '../../database/database.module';
 import { CacheService } from '../../common/cache/cache.service';
 import { AutoCategorizationService } from '../categories/auto-categorization.service';
