@@ -167,16 +167,14 @@ export async function createE2EApp(): Promise<E2ETestContext> {
   process.env.JWT_REFRESH_EXPIRY = '7d';
 
   const testDb = await createTestDatabase();
-  await testDb.db
-    .insert(schema.users)
-    .values(
-      [TEST_USER, OTHER_USER].map(({ id, email, name }) => ({
-        id,
-        email,
-        name,
-        passwordHash: 'x',
-      })),
-    );
+  await testDb.db.insert(schema.users).values(
+    [TEST_USER, OTHER_USER].map(({ id, email, name }) => ({
+      id,
+      email,
+      name,
+      passwordHash: 'x',
+    })),
+  );
   const mocks = createMockServices();
 
   // Mirrors the real @Global() DatabaseModule, pointing at the test database.
