@@ -1,7 +1,37 @@
+import { error } from '@sveltejs/kit';
+
 export const API_URL = process.env.API_URL || 'http://localhost:4000';
 const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_RETRIES = 1;
 const RETRY_DELAY_MS = 1_000;
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+/** The backend has no such route (Nest answers `Cannot GET /api/...`), as opposed to a missing record. */
+export function isRouteMissing(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 404 && /^Cannot [A-Z]+ \//.test(err.message);
+}
+
+/** For a loader's per-call `.catch`: use `fallback` for any failure except a missing route. */
+export function fallbackUnlessMissing<T>(fallback: T) {
+  return (err: unknown): T => {
+    if (isRouteMissing(err)) throw err;
+    return fallback;
+  };
+}
+
+/** For a loader's outer `catch`: turn a missing route into the "not available yet" error page. */
+export function failWhenRouteMissing(err: unknown): void {
+  if (isRouteMissing(err)) error(501, 'This feature is not available yet.');
+}
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -49,13 +79,13 @@ export async function api(
       if (!res.ok) {
         // Retry on server errors (5xx)
         if (res.status >= 500 && attempt < MAX_RETRIES) {
-          lastError = new Error(`API error: ${res.status}`);
+          lastError = new ApiError(`API error: ${res.status}`, res.status);
           await sleep(RETRY_DELAY_MS);
           continue;
         }
 
-        const error = await res.json().catch(() => ({ message: 'Request failed' }));
-        throw new Error(error.message || `API error: ${res.status}`);
+        const payload = await res.json().catch(() => ({ message: 'Request failed' }));
+        throw new ApiError(payload.message || `API error: ${res.status}`, res.status);
       }
 
       if (rawText) {
@@ -73,8 +103,7 @@ export async function api(
         throw new Error('Request timed out');
       }
 
-      // Don't retry client-side errors or non-retryable failures
-      if (attempt >= MAX_RETRIES) {
+      if (attempt >= MAX_RETRIES || (err instanceof ApiError && err.status < 500)) {
         throw err;
       }
 

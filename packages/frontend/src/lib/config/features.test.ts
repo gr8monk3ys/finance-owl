@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRouteAvailable, isWidgetAvailable } from './features';
+import { isRouteAvailable } from './features';
 
 describe('feature availability', () => {
   it('keeps pages backed by live modules', () => {
@@ -24,11 +24,8 @@ describe('feature availability', () => {
       '/credit',
       '/credit/simulator',
       '/bills/negotiate/wizard',
-      '/bills/calendar',
-      '/investments/fees',
-      '/reports',
+      '/financial-health',
       '/settings/notifications',
-      '/smart-savings/round-ups',
     ]) {
       expect(isRouteAvailable(href), href).toBe(false);
     }
@@ -37,14 +34,5 @@ describe('feature availability', () => {
   it('matches whole path segments only', () => {
     expect(isRouteAvailable('/creditors')).toBe(true);
     expect(isRouteAvailable('/billsplit')).toBe(true);
-  });
-
-  it('hides dashboard widgets fed only by removed endpoints', () => {
-    expect(isWidgetAvailable('credit-score')).toBe(false);
-    expect(isWidgetAvailable('safe-to-spend')).toBe(false);
-    expect(isWidgetAvailable('net-worth')).toBe(true);
-    expect(isWidgetAvailable('recent-transactions')).toBe(true);
-    expect(isWidgetAvailable('upcoming-bills')).toBe(true);
-    expect(isWidgetAvailable('quick-actions')).toBe(true);
   });
 });

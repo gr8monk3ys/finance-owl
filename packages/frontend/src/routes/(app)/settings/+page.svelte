@@ -44,8 +44,8 @@
     },
     {
       title: 'Data & Privacy',
-      description: 'Export data, delete account, and manage privacy settings',
-      href: '/settings/data',
+      description: 'Delete your account and review your privacy rights',
+      href: '/settings/privacy',
       icon: 'download',
       iconColor: 'text-cyan-400 bg-cyan-600/20',
     },

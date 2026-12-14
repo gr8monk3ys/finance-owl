@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { formatPercent } from '#lib/utils/format.ts';
   import { Card } from '#lib/components/ui/index.ts';
-  import { formatCurrency as fmt, formatDateShort } from '@finance-owl/shared';
+  import { formatCurrency as fmt } from '@finance-owl/shared';
 
   interface Props {
     netWorth: {
@@ -10,52 +9,14 @@
       netWorth: number;
       accountCount: number;
     };
-    netWorthHistory: Array<{ date: string; netWorth: number }>;
   }
 
-  let { netWorth, netWorthHistory }: Props = $props();
-
-  const trend = $derived.by(() => {
-    const latest = netWorthHistory.at(-1);
-    const prior = netWorthHistory.at(-2);
-    if (!latest || !prior) return null;
-    const current = latest.netWorth;
-    const previous = prior.netWorth;
-    if (previous === 0) return null;
-    const change = ((current - previous) / Math.abs(previous)) * 100;
-    return { change, isPositive: change >= 0 };
-  });
+  let { netWorth }: Props = $props();
 </script>
 
 <Card class="h-full">
   <div class="flex items-center justify-between">
     <h3 class="text-sm font-medium text-surface-400">Net Worth</h3>
-    {#if trend}
-      <span
-        class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium {trend.isPositive
-          ? 'bg-green-400/10 text-green-400'
-          : 'bg-red-400/10 text-red-400'}"
-      >
-        <svg aria-hidden="true" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
-          {#if trend.isPositive}
-            <path
-              fill-rule="evenodd"
-              d="M12 7a1 1 0 10-2 0v5.586l-1.293-1.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L12 12.586V7z"
-              clip-rule="evenodd"
-              transform="rotate(180 10 10)"
-            />
-          {:else}
-            <path
-              fill-rule="evenodd"
-              d="M12 13a1 1 0 10-2 0V7.414l-1.293 1.293a1 1 0 01-1.414-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L12 7.414V13z"
-              clip-rule="evenodd"
-              transform="rotate(180 10 10)"
-            />
-          {/if}
-        </svg>
-        {formatPercent(trend.change, 1, { signed: true })}
-      </span>
-    {/if}
   </div>
 
   {#if netWorth.accountCount > 0}
@@ -73,25 +34,6 @@
         <span class="text-xs font-medium text-red-400">{fmt(netWorth.liabilities)}</span>
       </div>
     </div>
-
-    {#if netWorthHistory.length > 1}
-      <div class="mt-3">
-        {#await import('#lib/components/charts/LineChart.svelte') then { default: LineChart }}
-          <LineChart
-            labels={netWorthHistory.slice(-7).map((h) => formatDateShort(h.date))}
-            datasets={[
-              {
-                label: 'Net Worth',
-                data: netWorthHistory.slice(-7).map((h) => h.netWorth),
-                borderColor: '#3b82f6',
-                fill: true,
-              },
-            ]}
-            height={100}
-          />
-        {/await}
-      </div>
-    {/if}
   {:else}
     <div class="flex flex-col items-center justify-center py-6 text-center">
       <svg

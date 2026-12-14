@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api } from './api';
+import { api, ApiError, isRouteMissing } from './api';
 
 describe('api', () => {
   const originalFetch = global.fetch;
@@ -96,5 +96,40 @@ describe('api', () => {
 
     await expect(api('/health')).resolves.toEqual({ ok: true });
     expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not retry client errors and keeps their status', async () => {
+    global.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message: 'Bad id' }), {
+        status: 400,
+        headers: { 'content-type': 'application/json' },
+      }),
+    ) as typeof fetch;
+
+    const err = await api('/budgets/x').catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.status).toBe(400);
+    expect(isRouteMissing(err)).toBe(false);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells a missing backend route apart from a missing record', async () => {
+    const respond404 = (message: string) =>
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ statusCode: 404, message }), {
+          status: 404,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ) as typeof fetch;
+
+    global.fetch = respond404('Cannot GET /api/credit/score');
+    const missingRoute = await api('/credit/score').catch((e) => e);
+    expect(isRouteMissing(missingRoute)).toBe(true);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+
+    global.fetch = respond404('Account not found');
+    const missingRecord = await api('/accounts/abc').catch((e) => e);
+    expect(missingRecord.status).toBe(404);
+    expect(isRouteMissing(missingRecord)).toBe(false);
   });
 });

@@ -17,7 +17,6 @@ test.describe('Web Smoke', () => {
 
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
     await expect(page.getByRole('heading', { level: 2, name: 'Dashboard' })).toBeVisible();
-    await expect(page.getByText('Monthly Spending')).toBeVisible();
     await expect(page.getByText('Budget Remaining')).toBeVisible();
   });
 

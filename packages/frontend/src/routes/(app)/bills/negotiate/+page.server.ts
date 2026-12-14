@@ -1,27 +1,34 @@
 import type { PageServerLoad, Actions } from './$types';
-import { api } from '#lib/server/api.ts';
+import { api, failWhenRouteMissing, fallbackUnlessMissing } from '#lib/server/api.ts';
 import { fail } from '@sveltejs/kit';
 
 export const load: PageServerLoad = async ({ locals }) => {
   try {
     const [negotiations, summary, expiring, providers] = await Promise.all([
-      api('/bill-negotiation', { accessToken: locals.accessToken }).catch(() => []),
-      api('/bill-negotiation/summary', { accessToken: locals.accessToken }).catch(() => ({
-        totalAnnualSavings: 0,
-        totalMonthlySavings: 0,
-        successfulNegotiations: 0,
-        totalNegotiations: 0,
-        successRate: 0,
-        byCategory: [],
-      })),
-      api('/bill-negotiation/expiring?days=90', { accessToken: locals.accessToken }).catch(
-        () => [],
+      api('/bill-negotiation', { accessToken: locals.accessToken }).catch(
+        fallbackUnlessMissing([]),
       ),
-      api('/bill-negotiation/providers', { accessToken: locals.accessToken }).catch(() => ({})),
+      api('/bill-negotiation/summary', { accessToken: locals.accessToken }).catch(
+        fallbackUnlessMissing({
+          totalAnnualSavings: 0,
+          totalMonthlySavings: 0,
+          successfulNegotiations: 0,
+          totalNegotiations: 0,
+          successRate: 0,
+          byCategory: [],
+        }),
+      ),
+      api('/bill-negotiation/expiring?days=90', { accessToken: locals.accessToken }).catch(
+        fallbackUnlessMissing([]),
+      ),
+      api('/bill-negotiation/providers', { accessToken: locals.accessToken }).catch(
+        fallbackUnlessMissing({}),
+      ),
     ]);
 
     return { negotiations, summary, expiring, providers };
-  } catch {
+  } catch (err) {
+    failWhenRouteMissing(err);
     return {
       negotiations: [],
       summary: {

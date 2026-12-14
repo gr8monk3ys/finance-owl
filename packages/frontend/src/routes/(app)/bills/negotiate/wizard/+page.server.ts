@@ -1,5 +1,5 @@
 import type { PageServerLoad, Actions } from './$types';
-import { api } from '#lib/server/api.ts';
+import { api, failWhenRouteMissing, fallbackUnlessMissing } from '#lib/server/api.ts';
 import { fail } from '@sveltejs/kit';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -7,25 +7,28 @@ export const load: PageServerLoad = async ({ locals }) => {
     const [providers, savings, attempts] = await Promise.all([
       api('/bill-negotiation/tracking/providers', {
         accessToken: locals.accessToken,
-      }).catch(() => ({})),
+      }).catch(fallbackUnlessMissing({})),
       api('/bill-negotiation/tracking/savings', {
         accessToken: locals.accessToken,
-      }).catch(() => ({
-        totalAnnualSavings: 0,
-        totalMonthlySavings: 0,
-        successfulAttempts: 0,
-        totalAttempts: 0,
-        successRate: 0,
-        byCategory: [],
-        recentSuccesses: [],
-      })),
+      }).catch(
+        fallbackUnlessMissing({
+          totalAnnualSavings: 0,
+          totalMonthlySavings: 0,
+          successfulAttempts: 0,
+          totalAttempts: 0,
+          successRate: 0,
+          byCategory: [],
+          recentSuccesses: [],
+        }),
+      ),
       api('/bill-negotiation/tracking/attempts', {
         accessToken: locals.accessToken,
-      }).catch(() => []),
+      }).catch(fallbackUnlessMissing([])),
     ]);
 
     return { providers, savings, attempts };
-  } catch {
+  } catch (err) {
+    failWhenRouteMissing(err);
     return {
       providers: {},
       savings: {

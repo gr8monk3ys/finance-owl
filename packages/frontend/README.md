@@ -34,23 +34,12 @@ All authenticated routes live under `src/routes/(app)/`:
 | `budgets/`       | Budget management and spending progress                            |
 | `bills/`         | Bill tracking and upcoming due dates                               |
 | `subscriptions/` | Recurring subscription management                                  |
-| `investments/`   | Investment portfolio and performance                               |
-| `crypto/`        | Cryptocurrency holdings                                            |
-| `real-estate/`   | Property tracking                                                  |
-| `credit/`        | Credit score and monitoring                                        |
-| `debt-payoff/`   | Debt payoff planner                                                |
-| `savings/`       | Savings goals and smart savings                                    |
-| `retirement/`    | Retirement planning                                                |
-| `tax/`           | Tax preparation and categorization                                 |
-| `forecast/`      | Income/expense forecasting                                         |
+| `credit/`        | Credit score (no backend yet, shows "not available yet")           |
+| `savings/`       | Savings goals                                                      |
 | `calculators/`   | Financial calculators                                              |
-| `reports/`       | Financial reports                                                  |
 | `import/`        | Transaction import (CSV/OFX)                                       |
-| `banking/`       | Bank connection management (Plaid)                                 |
 | `settings/`      | User preferences and security settings                             |
 | `household/`     | Household member management                                        |
-| `ask/`           | AI assistant (natural language queries)                            |
-| `learn/`         | Financial education content                                        |
 | `pricing/`       | Subscription plans                                                 |
 | `admin/`         | Admin panel                                                        |
 

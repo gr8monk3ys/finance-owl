@@ -1,5 +1,4 @@
 import { test, expect } from './fixtures';
-import { clickAndExpectVisible } from './helpers';
 
 test.describe('Dashboard', () => {
   // Every test in this block uses the pre-authenticated page fixture
@@ -20,29 +19,8 @@ test.describe('Dashboard', () => {
     await expect(page.getByText('Net Worth', { exact: true }).first()).toBeVisible();
   });
 
-  test('should display the monthly spending card', async ({ authenticatedPage: page }) => {
-    await expect(page.getByText('Monthly Spending')).toBeVisible();
-  });
-
   test('should display the budget remaining card', async ({ authenticatedPage: page }) => {
     await expect(page.getByText('Budget Remaining')).toBeVisible();
-  });
-
-  test('should show the Customize button', async ({ authenticatedPage: page }) => {
-    await expect(page.getByRole('button', { name: /customize/i })).toBeVisible();
-  });
-
-  test('should open and close the customize modal', async ({ authenticatedPage: page }) => {
-    await clickAndExpectVisible(
-      page.getByRole('button', { name: /customize/i }),
-      page.getByRole('heading', { name: 'Customize Dashboard' }),
-    );
-
-    await expect(page.getByText('Toggle widgets on or off')).toBeVisible();
-
-    // Close modal
-    await page.getByRole('button', { name: /cancel/i }).click();
-    await expect(page.getByRole('heading', { name: 'Customize Dashboard' })).not.toBeVisible();
   });
 });
 
@@ -87,7 +65,7 @@ test.describe('Dashboard — Sidebar navigation', () => {
     authenticatedPage: page,
   }) => {
     // See lib/config/features.ts (#197).
-    for (const name of ['Reports', 'Investments', 'Credit Score', 'Envelopes']) {
+    for (const name of ['Reports', 'Investments', 'Credit Score', 'Envelopes', 'Forecast']) {
       await expect(sidebar(page).getByRole('link', { name, exact: true })).toHaveCount(0);
     }
   });
@@ -97,4 +75,18 @@ test.describe('Dashboard — Sidebar navigation', () => {
     const dashboardLink = sidebar(page).getByRole('link', { name: 'Dashboard', exact: true });
     await expect(dashboardLink).toHaveClass(/text-white/);
   });
+});
+
+test.describe('Dashboard — Removed and unavailable pages', () => {
+  test('a removed page is the app 404', async ({ authenticatedPage: page }) => {
+    await page.goto('/reports');
+    await expect(page.getByRole('heading', { name: 'Page Not Found' })).toBeVisible();
+  });
+
+  for (const path of ['/credit', '/financial-health', '/bills/negotiate']) {
+    test(`${path} says it is not available yet`, async ({ authenticatedPage: page }) => {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { name: 'Not Available Yet' })).toBeVisible();
+    });
+  }
 });

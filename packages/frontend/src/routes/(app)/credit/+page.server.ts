@@ -1,20 +1,23 @@
 import type { PageServerLoad, Actions } from './$types';
-import { api } from '#lib/server/api.ts';
+import { api, failWhenRouteMissing, fallbackUnlessMissing } from '#lib/server/api.ts';
 import { fail } from '@sveltejs/kit';
 
 export const load: PageServerLoad = async ({ locals }) => {
   try {
     const [score, history, factors, alerts, disputes, report] = await Promise.all([
-      api('/credit/score', { accessToken: locals.accessToken }).catch(() => null),
-      api('/credit/history?months=12', { accessToken: locals.accessToken }).catch(() => []),
-      api('/credit/factors', { accessToken: locals.accessToken }).catch(() => []),
-      api('/credit/alerts', { accessToken: locals.accessToken }).catch(() => []),
-      api('/credit/disputes', { accessToken: locals.accessToken }).catch(() => []),
-      api('/credit/report', { accessToken: locals.accessToken }).catch(() => null),
+      api('/credit/score', { accessToken: locals.accessToken }).catch(fallbackUnlessMissing(null)),
+      api('/credit/history?months=12', { accessToken: locals.accessToken }).catch(
+        fallbackUnlessMissing([]),
+      ),
+      api('/credit/factors', { accessToken: locals.accessToken }).catch(fallbackUnlessMissing([])),
+      api('/credit/alerts', { accessToken: locals.accessToken }).catch(fallbackUnlessMissing([])),
+      api('/credit/disputes', { accessToken: locals.accessToken }).catch(fallbackUnlessMissing([])),
+      api('/credit/report', { accessToken: locals.accessToken }).catch(fallbackUnlessMissing(null)),
     ]);
 
     return { score, history, factors, alerts, disputes, report };
-  } catch {
+  } catch (err) {
+    failWhenRouteMissing(err);
     return {
       score: null,
       history: [],

@@ -73,7 +73,7 @@ describe('frontend api() calls match backend routes', () => {
 
   it('finds both sides', () => {
     expect(routes.length).toBeGreaterThan(100);
-    expect(calls.length).toBeGreaterThan(300);
+    expect(calls.length).toBeGreaterThan(100);
   });
 
   it('calls only routes the backend has', () => {

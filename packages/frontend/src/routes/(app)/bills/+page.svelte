@@ -1,10 +1,8 @@
 <script lang="ts">
   import { readParam, syncParam } from '#lib/utils/url-state.ts';
-  import { enhance } from '$app/forms';
-  import { refreshAll } from '$app/navigation';
   import { Card, Button } from '#lib/components/ui/index.ts';
   import BillCalendar from '#lib/components/bills/BillCalendar.svelte';
-  import type { PageData, ActionData } from './$types';
+  import type { PageData } from './$types';
   import {
     formatCurrency as fmt,
     formatDateShort as formatShortDate,
@@ -12,7 +10,7 @@
     formatMonthYear,
   } from '@finance-owl/shared';
 
-  let { data, form } = $props<{ data: PageData; form: ActionData }>();
+  let { data } = $props<{ data: PageData }>();
 
   let viewMode = $state<'timeline' | 'list' | 'calendar'>(
     readParam('view', 'timeline', ['timeline', 'list', 'calendar']),
@@ -21,12 +19,6 @@
   // Keep the view deep-linkable (web-design-guidelines: URL reflects state).
   $effect(() => syncParam('view', viewMode, 'timeline'));
   let reminderDays = $state(3);
-
-  $effect(() => {
-    if (form?.success) {
-      refreshAll();
-    }
-  });
 
   function formatDate(dateStr: string): string {
     return formatDateWith(dateStr, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -178,10 +170,6 @@
   </div>
 
   <!-- Error -->
-  {#if form?.error}
-    <div role="alert" class="rounded-lg bg-red-900/50 p-3 text-sm text-red-300">{form.error}</div>
-  {/if}
-
   <!-- Summary strip -->
   <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <Card>
@@ -333,12 +321,6 @@
                 <span class="text-sm font-semibold text-white">
                   {fmt(bill.estimatedAmount)}
                 </span>
-                {#if bill.id}
-                  <form method="POST" action="?/markPaid" use:enhance>
-                    <input type="hidden" name="id" value={bill.id} />
-                    <Button type="submit" size="sm" variant="secondary">Mark Paid</Button>
-                  </form>
-                {/if}
               </div>
             </div>
           {/each}
@@ -407,32 +389,6 @@
                         <span class="text-sm font-semibold text-white">
                           {fmt(bill.estimatedAmount)}
                         </span>
-                        {#if bill.id}
-                          <form method="POST" action="?/markPaid" use:enhance>
-                            <input type="hidden" name="id" value={bill.id} />
-                            <button
-                              aria-label="Mark as paid"
-                              type="submit"
-                              class="rounded p-1 text-surface-400 transition hover:bg-surface-700 hover:text-emerald-400"
-                              title="Mark as paid"
-                            >
-                              <svg
-                                aria-hidden="true"
-                                class="h-4 w-4"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                stroke-width="2"
-                              >
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  d="M5 13l4 4L19 7"
-                                />
-                              </svg>
-                            </button>
-                          </form>
-                        {/if}
                       </div>
                     </div>
                   </div>
@@ -517,12 +473,6 @@
                 <span class="text-sm font-semibold text-white">
                   {fmt(bill.estimatedAmount)}
                 </span>
-                {#if bill.id}
-                  <form method="POST" action="?/markPaid" use:enhance>
-                    <input type="hidden" name="id" value={bill.id} />
-                    <Button type="submit" size="sm" variant="secondary">Mark Paid</Button>
-                  </form>
-                {/if}
               </div>
             </div>
           {/each}
@@ -570,28 +520,6 @@
                 <span class="text-sm font-semibold text-white">
                   {fmt(bill.estimatedAmount)}
                 </span>
-                {#if bill.id}
-                  <form method="POST" action="?/markPaid" use:enhance>
-                    <input type="hidden" name="id" value={bill.id} />
-                    <button
-                      aria-label="Mark as paid"
-                      type="submit"
-                      class="rounded p-1 text-surface-400 transition hover:bg-surface-700 hover:text-emerald-400"
-                      title="Mark as paid"
-                    >
-                      <svg
-                        aria-hidden="true"
-                        class="h-4 w-4"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        stroke-width="2"
-                      >
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    </button>
-                  </form>
-                {/if}
               </div>
             </div>
           {/each}

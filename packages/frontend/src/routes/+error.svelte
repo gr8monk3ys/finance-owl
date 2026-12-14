@@ -27,6 +27,12 @@
         'You do not have permission to view this page. If you believe this is a mistake, please sign in or contact support.',
       icon: 'forbidden',
     },
+    501: {
+      title: 'Not Available Yet',
+      description:
+        'This feature is not available yet. We are working on bringing it back, so check again later.',
+      icon: 'server-error',
+    },
     500: {
       title: 'Server Error',
       description:

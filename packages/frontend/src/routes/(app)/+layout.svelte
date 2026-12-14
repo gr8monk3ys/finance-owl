@@ -38,22 +38,11 @@
     { href: '/accounts', label: 'Accounts', icon: 'wallet', group: 'main' },
     { href: '/transactions', label: 'Transactions', icon: 'list', group: 'main' },
     { href: '/budgets', label: 'Budgets', icon: 'target', group: 'finance' },
-    { href: '/envelopes', label: 'Envelopes', icon: 'inbox', group: 'finance' },
     { href: '/bills', label: 'Bills', icon: 'calendar', group: 'finance' },
     { href: '/subscriptions', label: 'Subscriptions', icon: 'repeat', group: 'finance' },
     { href: '/savings', label: 'Savings Goals', icon: 'piggy-bank', group: 'finance' },
-    { href: '/investments', label: 'Investments', icon: 'trending-up', group: 'insights' },
-    { href: '/reports', label: 'Reports', icon: 'bar-chart', group: 'insights' },
-    { href: '/forecast', label: 'Forecast', icon: 'trending-up', group: 'insights' },
     { href: '/credit', label: 'Credit Score', icon: 'shield', group: 'insights' },
     { href: '/household', label: 'Household', icon: 'users', group: 'tools' },
-    { href: '/identity', label: 'Identity', icon: 'lock', group: 'tools' },
-    { href: '/smart-savings', label: 'Smart Savings', icon: 'zap', group: 'tools' },
-    { href: '/flagged', label: 'Flagged', icon: 'flag', group: 'tools' },
-    { href: '/discover', label: 'Discover', icon: 'sparkles', group: 'tools' },
-    { href: '/learn', label: 'Learn', icon: 'book', group: 'tools' },
-    { href: '/receipts', label: 'Receipts', icon: 'receipt', group: 'tools' },
-    { href: '/ask', label: 'Ask AI', icon: 'sparkles', group: 'tools' },
   ];
   const navItems = allNavItems.filter((item) => isRouteAvailable(item.href));
 

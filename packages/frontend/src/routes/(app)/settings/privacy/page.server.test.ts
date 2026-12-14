@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { actions, load } from './+page.server';
+import { actions } from './+page.server';
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -13,16 +13,6 @@ describe('privacy page server', () => {
 
   afterEach(() => {
     global.fetch = originalFetch;
-  });
-
-  it('renders an empty dashboard when the privacy endpoint is missing', async () => {
-    global.fetch = vi
-      .fn()
-      .mockResolvedValue(jsonResponse({ message: 'Not Found' }, 404)) as typeof fetch;
-
-    const data = await load({ locals: { accessToken: 'access-token' } } as never);
-
-    expect(data).toEqual({ dashboard: { consents: [], exports: [], deletions: [] } });
   });
 
   it('requests account deletion through the live account-deletion route', async () => {

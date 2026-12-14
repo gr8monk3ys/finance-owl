@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { api } from '#lib/server/api.ts';
+import { api, failWhenRouteMissing } from '#lib/server/api.ts';
 import { getErrorMessage } from '#lib/server/error.ts';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -14,7 +14,8 @@ export const load: PageServerLoad = async ({ locals }) => {
       profile: profile ?? null,
       simulations: simulations ?? [],
     };
-  } catch {
+  } catch (err) {
+    failWhenRouteMissing(err);
     return {
       profile: null,
       simulations: [],

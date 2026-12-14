@@ -10,8 +10,7 @@
 ## Key features
 
 - Bank sync through Plaid, plus manual accounts and CSV import.
-- Budgets, envelopes and recurring-bill tracking with alerts.
-- Investment and credit tracking; retirement and debt-payoff planners.
+- Budgets, savings goals and recurring-bill tracking with alerts.
 - Optional AI insights using local Ollama models.
 - Households with advisor sharing; passkey (WebAuthn) and TOTP two-factor sign-in.
 
