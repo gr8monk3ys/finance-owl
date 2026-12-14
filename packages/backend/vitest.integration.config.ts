@@ -6,6 +6,9 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['src/**/*.integration.{test,spec}.ts'],
+    // Every file migrates its own database in beforeAll; with a dozen files in
+    // parallel that outlasts the 10s default.
+    hookTimeout: 60_000,
   },
   resolve: {
     alias: {
