@@ -227,42 +227,6 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
         </svg>
       </a>
-
-      <a
-        href="/settings/data"
-        class="flex items-center justify-between px-6 py-4 transition hover:bg-surface-700/50"
-      >
-        <div class="flex items-center gap-3">
-          <svg
-            aria-hidden="true"
-            class="h-5 w-5 text-surface-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
-            />
-          </svg>
-          <div>
-            <p class="text-sm font-medium text-white">Data Export & Deletion</p>
-            <p class="text-xs text-surface-400">Download or Delete Your Financial Data</p>
-          </div>
-        </div>
-        <svg
-          aria-hidden="true"
-          class="h-4 w-4 text-surface-500"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-        </svg>
-      </a>
     </div>
   </Card>
 </div>

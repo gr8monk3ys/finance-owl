@@ -186,14 +186,7 @@
         </div>
 
         <div>
-          <div class="flex items-center justify-between">
-            <label for="password" class="block text-sm font-medium text-surface-300">Password</label
-            >
-            <a
-              href="/auth/forgot-password"
-              class="text-xs text-primary-400 transition hover:text-primary-300">Forgot password?</a
-            >
-          </div>
+          <label for="password" class="block text-sm font-medium text-surface-300">Password</label>
           <input
             id="password"
             name="password"
