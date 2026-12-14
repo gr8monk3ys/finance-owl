@@ -227,11 +227,8 @@ jobs:
       - name: Run database migrations
         run: bun run --filter @finance-owl/backend db:migrate
 
-      - name: Run backend unit tests
-        run: bun run --filter @finance-owl/backend test --coverage
-
-      - name: Run backend integration tests
-        run: bun run --filter @finance-owl/backend test:integration
+      - name: Run backend unit and integration tests with coverage
+        run: bun run --filter @finance-owl/backend test:coverage
 
   # ──────────────────────────────────────────────
   # Build verification

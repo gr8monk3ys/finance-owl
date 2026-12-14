@@ -44,7 +44,7 @@ bun run dev                                             # full local stack
 bun run build --filter='!@finance-owl/mobile'
 bun run check                                           # format, lint, typecheck, test, depcruise
 bun run lint                                            # also: typecheck, format:check, depcruise
-bun run --filter @finance-owl/backend test --coverage
+bun run --filter @finance-owl/backend test:coverage  # unit + integration, thresholds; needs postgres
 bun run --filter @finance-owl/backend test:integration  # needs postgres + redis
 bun run --filter @finance-owl/frontend test:e2e         # needs a seeded db + the API up
 bun audit --audit-level=high

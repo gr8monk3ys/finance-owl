@@ -1,8 +1,8 @@
 /**
  * E2E Test Setup
  *
- * Bootstraps a NestJS TestingModule with mocked database layer,
- * allowing full HTTP-level E2E tests without a real PostgreSQL instance.
+ * Bootstraps a NestJS TestingModule on a real, migrated Postgres database
+ * (see createTestDatabase), allowing full HTTP-level E2E tests.
  *
  * Uses real AuthModule (with overrides) for JWT auth, and creates
  * a lightweight test module for other controllers with mocked services.
@@ -17,7 +17,9 @@ import { ConfigModule } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { vi } from 'vitest';
 
-import { DATABASE_TOKEN } from '@/database/database.module';
+import { DATABASE_TOKEN, type DrizzleDB } from '@/database/database.module';
+import * as schema from '@/database/schema';
+import { createTestDatabase, type TestDatabase } from '@/testing/test-database';
 import { AuthModule } from '@/modules/auth/auth.module';
 import { UsersModule } from '@/modules/users/users.module';
 import { CryptoModule } from '@/common/crypto/crypto.module';
@@ -64,49 +66,6 @@ export const OTHER_USER = {
 };
 
 // ---------------------------------------------------------------------------
-// Mock Drizzle Query Builder
-// ---------------------------------------------------------------------------
-
-/**
- * Creates a chainable mock that mimics Drizzle's query builder.
- * Awaiting the chain resolves to `data`.
- */
-export function mockQuery(data: any) {
-  const chain: any = {};
-  const methods = [
-    'select',
-    'from',
-    'where',
-    'leftJoin',
-    'innerJoin',
-    'orderBy',
-    'limit',
-    'offset',
-    'set',
-    'values',
-    'returning',
-    'groupBy',
-  ];
-  for (const m of methods) {
-    chain[m] = vi.fn().mockReturnValue(chain);
-  }
-  chain.then = (resolve: any, reject?: any) => Promise.resolve(data).then(resolve, reject);
-  return chain;
-}
-
-/**
- * Creates a fresh mock database object that can be configured per-test.
- */
-export function createMockDb() {
-  return {
-    select: vi.fn(),
-    insert: vi.fn(),
-    update: vi.fn(),
-    delete: vi.fn(),
-  };
-}
-
-// ---------------------------------------------------------------------------
 // Application Bootstrap
 // ---------------------------------------------------------------------------
 
@@ -114,7 +73,8 @@ export interface E2ETestContext {
   app: INestApplication;
   module: TestingModule;
   jwtService: JwtService;
-  mockDb: ReturnType<typeof createMockDb>;
+  db: DrizzleDB;
+  testDb: TestDatabase;
   mockUsersService: any;
   mockTotpService: any;
   mockTransactionsService: any;
@@ -133,6 +93,7 @@ function createMockServices() {
     mockUsersService: {
       findByEmail: vi.fn().mockResolvedValue(null),
       findById: vi.fn().mockResolvedValue(null),
+      findCredentialsById: vi.fn().mockResolvedValue(null),
       create: vi.fn(),
       updatePassword: vi.fn(),
       count: vi.fn().mockResolvedValue(0),
@@ -205,17 +166,24 @@ export async function createE2EApp(): Promise<E2ETestContext> {
   process.env.JWT_ACCESS_EXPIRY = '15m';
   process.env.JWT_REFRESH_EXPIRY = '7d';
 
-  const mockDb = createMockDb();
+  const testDb = await createTestDatabase();
+  await testDb.db.insert(schema.users).values(
+    [TEST_USER, OTHER_USER].map(({ id, email, name }) => ({
+      id,
+      email,
+      name,
+      passwordHash: 'x',
+    })),
+  );
   const mocks = createMockServices();
 
-  // Create a global mock database module that mirrors the real @Global()
-  // DatabaseModule but provides a mock instead of connecting to PostgreSQL.
+  // Mirrors the real @Global() DatabaseModule, pointing at the test database.
   @Global()
   @Module({
-    providers: [{ provide: DATABASE_TOKEN, useValue: mockDb }],
+    providers: [{ provide: DATABASE_TOKEN, useValue: testDb.db }],
     exports: [DATABASE_TOKEN],
   })
-  class MockDatabaseModule {}
+  class TestDatabaseModule {}
 
   // Create a lightweight module for controllers that avoids the heavy
   // AiModule -> JobsModule -> BullMQ -> Redis dependency chain.
@@ -253,8 +221,8 @@ export async function createE2EApp(): Promise<E2ETestContext> {
           }),
         ],
       }),
-      // Mock database module (globally available, replaces real DatabaseModule)
-      MockDatabaseModule,
+      // Test database module (globally available, replaces real DatabaseModule)
+      TestDatabaseModule,
       // Real AuthModule provides JWT auth, JwtAuthGuard (APP_GUARD), JwtStrategy
       AuthModule,
       UsersModule,
@@ -294,7 +262,8 @@ export async function createE2EApp(): Promise<E2ETestContext> {
     app,
     module: moduleFixture,
     jwtService,
-    mockDb,
+    db: testDb.db,
+    testDb,
     ...mocks,
   };
 }
@@ -327,4 +296,5 @@ export async function closeE2EApp(ctx: E2ETestContext): Promise<void> {
   if (ctx?.app) {
     await ctx.app.close();
   }
+  await ctx?.testDb?.close();
 }

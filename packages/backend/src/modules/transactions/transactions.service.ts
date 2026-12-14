@@ -5,7 +5,7 @@ import {
   BadRequestException,
   Optional,
 } from '@nestjs/common';
-import { eq, and, gte, lte, like, desc, sql, count, isNull, or } from 'drizzle-orm';
+import { eq, and, gte, lte, ilike, desc, count, isNull, or } from 'drizzle-orm';
 import { DATABASE_TOKEN, type DrizzleDB } from '../../database/database.module';
 import { CacheService } from '../../common/cache/cache.service';
 import { AutoCategorizationService } from '../categories/auto-categorization.service';
@@ -81,9 +81,12 @@ export class TransactionsService {
 
     // Handle FTS search
     if (filters.search) {
-      // Use SQLite LIKE as fallback (FTS5 requires virtual table setup via migration)
-      const searchPattern = `%${filters.search}%`;
-      const searchCondition = sql`(${schema.transactions.name} LIKE ${searchPattern} OR ${schema.transactions.merchantName} LIKE ${searchPattern} OR ${schema.transactions.description} LIKE ${searchPattern})`;
+      const searchPattern = `%${filters.search.replace(/[\\%_]/g, '\\$&')}%`;
+      const searchCondition = or(
+        ilike(schema.transactions.name, searchPattern),
+        ilike(schema.transactions.merchantName, searchPattern),
+        ilike(schema.transactions.description, searchPattern),
+      );
 
       const totalResult = firstRow(
         await this.db

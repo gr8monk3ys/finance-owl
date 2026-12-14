@@ -73,24 +73,6 @@ export default tseslint.config(
     },
   },
   {
-    // Baseline for #172: specs that still script the query builder and have not been
-    // migrated yet. Remove each entry when its module moves to a *.integration.spec.ts;
-    // do not add new ones.
-    files: [
-      'packages/backend/src/modules/categories/auto-categorization.service.spec.ts',
-      'packages/backend/src/modules/categories/laya-categorizer.service.spec.ts',
-      'packages/backend/src/modules/notifications/notifications.service.spec.ts',
-      'packages/backend/src/modules/notifications/notification-trigger.service.spec.ts',
-      'packages/backend/src/modules/savings-goals/savings-goals.service.spec.ts',
-      'packages/backend/src/modules/transactions/transaction-split.service.spec.ts',
-      'packages/backend/src/modules/transactions/transactions.service.spec.ts',
-      'packages/backend/test/e2e/setup.ts',
-    ],
-    rules: {
-      'no-restricted-syntax': 'off',
-    },
-  },
-  {
     ignores: [
       '**/dist/**',
       '**/build/**',

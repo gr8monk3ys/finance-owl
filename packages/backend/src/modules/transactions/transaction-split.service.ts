@@ -23,6 +23,8 @@ export interface Split {
   categoryIcon?: string | null;
 }
 
+const toCents = (amount: number) => Math.round(Number(amount) * 100);
+
 @Injectable()
 export class TransactionSplitService {
   constructor(@Inject(DATABASE_TOKEN) private db: DrizzleDB) {}
@@ -169,7 +171,7 @@ export class TransactionSplitService {
       .leftJoin(schema.categories, eq(schema.transactionSplits.categoryId, schema.categories.id))
       .where(eq(schema.transactionSplits.transactionId, transactionId));
 
-    return results;
+    return results.map((split) => ({ ...split, amount: Number(split.amount) }));
   }
 
   /**
@@ -200,13 +202,19 @@ export class TransactionSplitService {
       throw new BadRequestException('At least 2 splits are required');
     }
 
-    const splitTotal = splits.reduce((sum, s) => sum + s.amount, 0);
-    const tolerance = 0.01; // Allow for floating point rounding
+    for (const split of splits) {
+      if (Math.abs(split.amount * 100 - toCents(split.amount)) > 1e-6) {
+        throw new BadRequestException('Split amounts cannot have fractions of a cent');
+      }
+    }
 
-    if (Math.abs(Math.abs(splitTotal) - Math.abs(originalAmount)) > tolerance) {
+    const splitCents = Math.abs(splits.reduce((sum, s) => sum + toCents(s.amount), 0));
+    const expectedCents = Math.abs(toCents(originalAmount));
+
+    if (splitCents !== expectedCents) {
       throw new BadRequestException(
         `Split amounts must sum to the transaction amount. ` +
-          `Expected ${Math.abs(originalAmount).toFixed(2)}, got ${Math.abs(splitTotal).toFixed(2)}`,
+          `Expected ${(expectedCents / 100).toFixed(2)}, got ${(splitCents / 100).toFixed(2)}`,
       );
     }
 

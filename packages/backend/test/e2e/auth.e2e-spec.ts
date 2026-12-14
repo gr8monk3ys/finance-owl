@@ -1,13 +1,16 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import * as argon2 from 'argon2';
+import { eq } from 'drizzle-orm';
+import * as schema from '@/database/schema';
+import { SessionService } from '@/modules/auth/session.service';
 import {
   createE2EApp,
   closeE2EApp,
   generateAccessToken,
   generateExpiredToken,
-  mockQuery,
   TEST_USER,
+  OTHER_USER,
   type E2ETestContext,
 } from './setup';
 
@@ -17,17 +20,6 @@ vi.mock('argon2', () => ({
   verify: vi.fn().mockResolvedValue(false),
   argon2id: 2,
 }));
-
-// Mock crypto.randomBytes for deterministic refresh tokens
-// Note: vi.mock is hoisted, so we cannot reference top-level const variables.
-// Instead, inline the value directly.
-vi.mock('crypto', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('crypto')>();
-  return {
-    ...actual,
-    randomBytes: vi.fn().mockReturnValue(Buffer.from('a'.repeat(64), 'hex')),
-  };
-});
 
 describe('Auth E2E - /auth', () => {
   let ctx: E2ETestContext;
@@ -42,17 +34,17 @@ describe('Auth E2E - /auth', () => {
     await closeE2EApp(ctx);
   });
 
-  beforeEach(() => {
+  const sessionService = () => ctx.module.get(SessionService);
+  const sessionRows = (userId: string) =>
+    ctx.db.select().from(schema.sessions).where(eq(schema.sessions.userId, userId));
+
+  beforeEach(async () => {
     vi.clearAllMocks();
+    await ctx.db.delete(schema.sessions);
     // Reset default mock behaviors
     ctx.mockUsersService.findByEmail.mockResolvedValue(null);
     ctx.mockUsersService.findById.mockResolvedValue(null);
     ctx.mockUsersService.count.mockResolvedValue(0);
-
-    // Setup mock db for session operations
-    ctx.mockDb.insert.mockReturnValue(mockQuery([]));
-    ctx.mockDb.delete.mockReturnValue(mockQuery([]));
-    ctx.mockDb.select.mockReturnValue(mockQuery([]));
   });
 
   // =========================================================================
@@ -60,6 +52,12 @@ describe('Auth E2E - /auth', () => {
   // =========================================================================
   describe('POST /auth/register', () => {
     it('should register a new user and return tokens', async () => {
+      await ctx.db.insert(schema.users).values({
+        id: 'user-new',
+        email: 'newuser@test.com',
+        name: 'New User',
+        passwordHash: 'x',
+      });
       ctx.mockUsersService.findByEmail.mockResolvedValue(null);
       ctx.mockUsersService.create.mockResolvedValue({
         id: 'user-new',
@@ -82,6 +80,7 @@ describe('Auth E2E - /auth', () => {
       expect(typeof res.body.accessToken).toBe('string');
       expect(typeof res.body.refreshToken).toBe('string');
       expect(typeof res.body.expiresIn).toBe('number');
+      expect(await sessionRows('user-new')).toHaveLength(1);
     });
 
     it('should return 409 when email is already registered', async () => {
@@ -244,42 +243,21 @@ describe('Auth E2E - /auth', () => {
   // POST /auth/refresh
   // =========================================================================
   describe('POST /auth/refresh', () => {
-    it('should refresh tokens with a valid refresh token', async () => {
-      const mockSession = {
-        id: 'session-1',
-        userId: TEST_USER.id,
-        refreshToken: 'a'.repeat(64),
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-        createdAt: '2026-01-01T00:00:00.000Z',
-      };
-
-      // select().from().where().limit() chain for session lookup
-      const selectChain = mockQuery([mockSession]);
-      ctx.mockDb.select.mockReturnValueOnce(selectChain);
-
-      // delete().where() for old session cleanup
-      const deleteChain = mockQuery(undefined);
-      ctx.mockDb.delete.mockReturnValue(deleteChain);
-
-      // insert().values() for new session
-      ctx.mockDb.insert.mockReturnValue(mockQuery([]));
-
+    it('should refresh tokens with a valid refresh token and retire the old one', async () => {
+      const refreshToken = await sessionService().issue(TEST_USER.id, 60_000);
       ctx.mockUsersService.findById.mockResolvedValue(TEST_USER);
 
-      const res = await request(server)
-        .post('/auth/refresh')
-        .send({ refreshToken: 'a'.repeat(64) })
-        .expect(200);
+      const res = await request(server).post('/auth/refresh').send({ refreshToken }).expect(200);
 
       expect(res.body).toHaveProperty('accessToken');
-      expect(res.body).toHaveProperty('refreshToken');
       expect(res.body).toHaveProperty('expiresIn');
+      expect(res.body.refreshToken).not.toBe(refreshToken);
+      expect(await sessionRows(TEST_USER.id)).toHaveLength(1);
+
+      await request(server).post('/auth/refresh').send({ refreshToken }).expect(401);
     });
 
     it('should return 401 for invalid refresh token', async () => {
-      // Return empty array = no session found
-      ctx.mockDb.select.mockReturnValueOnce(mockQuery([]));
-
       const res = await request(server)
         .post('/auth/refresh')
         .send({ refreshToken: 'b'.repeat(64) })
@@ -288,24 +266,13 @@ describe('Auth E2E - /auth', () => {
       expect(res.body.message).toBe('Invalid refresh token');
     });
 
-    it('should return 401 for expired refresh token', async () => {
-      const expiredSession = {
-        id: 'session-expired',
-        userId: TEST_USER.id,
-        refreshToken: 'c'.repeat(64),
-        expiresAt: new Date(Date.now() - 1000).toISOString(), // 1s ago
-        createdAt: '2026-01-01T00:00:00.000Z',
-      };
+    it('should return 401 for expired refresh token and delete its session', async () => {
+      const refreshToken = await sessionService().issue(TEST_USER.id, -1000);
 
-      ctx.mockDb.select.mockReturnValueOnce(mockQuery([expiredSession]));
-      ctx.mockDb.delete.mockReturnValue(mockQuery(undefined));
-
-      const res = await request(server)
-        .post('/auth/refresh')
-        .send({ refreshToken: 'c'.repeat(64) })
-        .expect(401);
+      const res = await request(server).post('/auth/refresh').send({ refreshToken }).expect(401);
 
       expect(res.body.message).toBe('Refresh token expired');
+      expect(await sessionRows(TEST_USER.id)).toEqual([]);
     });
 
     it('should return 400 when refreshToken field is missing', async () => {
@@ -320,13 +287,11 @@ describe('Auth E2E - /auth', () => {
     it('should change password with valid current password', async () => {
       const token = generateAccessToken(ctx.jwtService);
 
-      ctx.mockUsersService.findById.mockResolvedValue(TEST_USER);
-      ctx.mockUsersService.findByEmail.mockResolvedValue(TEST_USER);
+      const oldToken = await sessionService().issue(TEST_USER.id, 60_000);
+      ctx.mockUsersService.findCredentialsById.mockResolvedValue(TEST_USER);
       vi.mocked(argon2.verify).mockResolvedValue(true);
       vi.mocked(argon2.hash).mockResolvedValue('new-hashed-password');
       ctx.mockUsersService.updatePassword.mockResolvedValue(undefined);
-      ctx.mockDb.delete.mockReturnValue(mockQuery(undefined));
-      ctx.mockDb.insert.mockReturnValue(mockQuery([]));
 
       const res = await request(server)
         .post('/auth/change-password')
@@ -338,14 +303,15 @@ describe('Auth E2E - /auth', () => {
         .expect(200);
 
       expect(res.body).toHaveProperty('accessToken');
-      expect(res.body).toHaveProperty('refreshToken');
+      expect(res.body.refreshToken).not.toBe(oldToken);
+      expect(await sessionRows(TEST_USER.id)).toHaveLength(1);
+      await request(server).post('/auth/refresh').send({ refreshToken: oldToken }).expect(401);
     });
 
     it('should return 401 for wrong current password', async () => {
       const token = generateAccessToken(ctx.jwtService);
 
-      ctx.mockUsersService.findById.mockResolvedValue(TEST_USER);
-      ctx.mockUsersService.findByEmail.mockResolvedValue(TEST_USER);
+      ctx.mockUsersService.findCredentialsById.mockResolvedValue(TEST_USER);
       vi.mocked(argon2.verify).mockResolvedValue(false);
 
       const res = await request(server)
@@ -428,15 +394,18 @@ describe('Auth E2E - /auth', () => {
   describe('POST /auth/logout', () => {
     it('should logout successfully', async () => {
       const token = generateAccessToken(ctx.jwtService);
-      ctx.mockDb.delete.mockReturnValue(mockQuery(undefined));
+      const refreshToken = await sessionService().issue(TEST_USER.id, 60_000);
+      await sessionService().issue(TEST_USER.id, 60_000);
 
       const res = await request(server)
         .post('/auth/logout')
         .set('Authorization', `Bearer ${token}`)
-        .send({ refreshToken: 'd'.repeat(64) })
+        .send({ refreshToken })
         .expect(200);
 
       expect(res.body.message).toBe('Logged out');
+      expect(await sessionRows(TEST_USER.id)).toHaveLength(1);
+      await request(server).post('/auth/refresh').send({ refreshToken }).expect(401);
     });
   });
 
@@ -474,25 +443,18 @@ describe('Auth E2E - /auth', () => {
   describe('GET /auth/sessions', () => {
     it('should return active sessions for authenticated user', async () => {
       const token = generateAccessToken(ctx.jwtService);
-      const mockSessions = [
-        {
-          id: 'session-1',
-          userAgent: 'Chrome',
-          ipAddress: '127.0.0.1',
-          createdAt: '2026-01-01T00:00:00.000Z',
-          expiresAt: '2026-01-08T00:00:00.000Z',
-        },
-      ];
-
-      const selectChain = mockQuery(mockSessions);
-      ctx.mockDb.select.mockReturnValueOnce(selectChain);
+      const refreshToken = await sessionService().issue(TEST_USER.id, 60_000);
+      await sessionService().issue(OTHER_USER.id, 60_000);
 
       const res = await request(server)
         .get('/auth/sessions')
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
 
-      expect(Array.isArray(res.body)).toBe(true);
+      expect(res.body).toHaveLength(1);
+      expect(res.body[0]).toHaveProperty('id');
+      expect(JSON.stringify(res.body)).not.toContain(refreshToken);
+      expect(res.body[0]).not.toHaveProperty('refreshToken');
     });
 
     it('should return 401 without authentication', async () => {
