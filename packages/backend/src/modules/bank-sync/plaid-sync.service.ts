@@ -3,8 +3,7 @@ import { eq, and } from 'drizzle-orm';
 import { DATABASE_TOKEN, type DrizzleDB } from '../../database/database.module';
 import { CryptoService } from '../../common/crypto/crypto.service';
 import { PlaidProvider } from './plaid.provider';
-import type { BankTransaction } from './bank-sync.interface';
-import type { TransactionSyncResult } from './aggregator.interface';
+import type { AggregatorTransaction, TransactionSyncResult } from './aggregator.interface';
 import * as schema from '../../database/schema';
 
 interface SyncStats {
@@ -116,7 +115,7 @@ export class PlaidSyncService {
     dbTx: DrizzleDB,
     userId: string,
     accountId: string,
-    tx: BankTransaction,
+    tx: AggregatorTransaction,
   ) {
     // Check if transaction already exists
     const existing = await dbTx
