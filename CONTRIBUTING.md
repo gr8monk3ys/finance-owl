@@ -100,7 +100,7 @@ feat(backend)!: change authentication token format
 - **ESLint** and **Prettier** are enforced across the monorepo.
 - Run `pnpm format` to auto-format before committing.
 - TypeScript strict mode is enabled in all packages.
-- Use Zod schemas from `@finance-owl/shared` for request/response validation.
+- Validate backend request bodies with class-validator DTOs.
 
 ## Testing
 
@@ -118,7 +118,7 @@ feat(backend)!: change authentication token format
 
 - **Backend modules** follow NestJS conventions: `module.ts`, `controller.ts`, `service.ts`, `*.spec.ts`.
 - **Database changes** require a Drizzle migration: run `pnpm --filter @finance-owl/backend db:generate` after modifying schema files.
-- **Shared schemas** in `packages/shared` are used by both frontend and backend. Changes there affect multiple packages.
+- **Shared code** in `packages/shared` is used by both frontend and backend. Changes there affect multiple packages.
 - **Security-sensitive changes** (auth, encryption, permissions) require extra review. See [SECURITY.md](SECURITY.md).
 
 ## Reporting Issues
