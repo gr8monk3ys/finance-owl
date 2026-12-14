@@ -53,6 +53,51 @@ export default tseslint.config(
     },
   },
   {
+    // Specs assert behaviour against a real database (src/testing/test-database.ts),
+    // not against a scripted Drizzle query builder.
+    files: ['packages/backend/**/*.spec.ts', 'packages/backend/test/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: ":matches(FunctionDeclaration, VariableDeclarator)[id.name='mockQuery']",
+          message:
+            'Do not hand-roll a Drizzle query-builder mock. Write a *.integration.spec.ts that uses createTestDatabase()/fixtures() from src/testing/test-database.ts, or move the logic into a pure function and test that directly.',
+        },
+        {
+          selector: "AssignmentExpression[left.type='MemberExpression'][left.property.name='then']",
+          message:
+            'Do not fake a thenable query chain. Write a *.integration.spec.ts that uses createTestDatabase()/fixtures() from src/testing/test-database.ts, or move the logic into a pure function and test that directly.',
+        },
+      ],
+    },
+  },
+  {
+    // Baseline for #172: specs that still script the query builder and have not been
+    // migrated yet. Remove each entry when its module moves to a *.integration.spec.ts;
+    // do not add new ones.
+    files: [
+      'packages/backend/src/modules/account-deletion/account-deletion.service.spec.ts',
+      'packages/backend/src/modules/accounts/accounts.service.spec.ts',
+      'packages/backend/src/modules/bank-sync/bank-sync.service.spec.ts',
+      'packages/backend/src/modules/bank-sync/plaid-sync.service.spec.ts',
+      'packages/backend/src/modules/billing/billing.service.spec.ts',
+      'packages/backend/src/modules/categories/auto-categorization.service.spec.ts',
+      'packages/backend/src/modules/categories/laya-categorizer.service.spec.ts',
+      'packages/backend/src/modules/households/households.service.spec.ts',
+      'packages/backend/src/modules/import/import.service.spec.ts',
+      'packages/backend/src/modules/notifications/notifications.service.spec.ts',
+      'packages/backend/src/modules/notifications/notification-trigger.service.spec.ts',
+      'packages/backend/src/modules/savings-goals/savings-goals.service.spec.ts',
+      'packages/backend/src/modules/transactions/transaction-split.service.spec.ts',
+      'packages/backend/src/modules/transactions/transactions.service.spec.ts',
+      'packages/backend/test/e2e/setup.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': 'off',
+    },
+  },
+  {
     ignores: [
       '**/dist/**',
       '**/build/**',

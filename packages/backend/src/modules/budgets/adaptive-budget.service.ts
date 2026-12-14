@@ -207,17 +207,7 @@ export class AdaptiveBudgetService {
     userId: string,
     sensitivity: 'conservative' | 'moderate' | 'aggressive',
   ): Promise<AdjustmentResult[]> {
-    const budgets = await this.db
-      .select({
-        id: schema.budgets.id,
-        categoryId: schema.budgets.categoryId,
-        amount: schema.budgets.amount,
-        period: schema.budgets.period,
-        categoryName: schema.categories.name,
-      })
-      .from(schema.budgets)
-      .leftJoin(schema.categories, eq(schema.budgets.categoryId, schema.categories.id))
-      .where(eq(schema.budgets.userId, userId));
+    const budgets = await this.loadBudgets(userId);
 
     if (budgets.length === 0) return [];
 
@@ -303,18 +293,7 @@ export class AdaptiveBudgetService {
   async getBudgetInsights(userId: string): Promise<BudgetInsight[]> {
     const insights: BudgetInsight[] = [];
 
-    // Load budgets with current spending
-    const budgets = await this.db
-      .select({
-        id: schema.budgets.id,
-        categoryId: schema.budgets.categoryId,
-        amount: schema.budgets.amount,
-        period: schema.budgets.period,
-        categoryName: schema.categories.name,
-      })
-      .from(schema.budgets)
-      .leftJoin(schema.categories, eq(schema.budgets.categoryId, schema.categories.id))
-      .where(eq(schema.budgets.userId, userId));
+    const budgets = await this.loadBudgets(userId);
 
     const categoryData = await this.getCategorySpendingHistory(userId, 3);
     const categoryMap = new Map(categoryData.map((c) => [c.categoryId, c]));
@@ -494,6 +473,23 @@ export class AdaptiveBudgetService {
   }
 
   // ── Private: Data Retrieval ────────────────────────────────────────
+
+  private async loadBudgets(userId: string) {
+    const rows = await this.db
+      .select({
+        id: schema.budgets.id,
+        categoryId: schema.budgets.categoryId,
+        amount: schema.budgets.amount,
+        period: schema.budgets.period,
+        categoryName: schema.categories.name,
+      })
+      .from(schema.budgets)
+      .leftJoin(schema.categories, eq(schema.budgets.categoryId, schema.categories.id))
+      .where(eq(schema.budgets.userId, userId));
+
+    // numeric columns come back from Postgres as strings
+    return rows.map((row) => ({ ...row, amount: Number(row.amount) }));
+  }
 
   private async getCategorySpendingHistory(
     userId: string,
