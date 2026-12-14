@@ -44,7 +44,7 @@ The backend is organized into 60+ NestJS modules under `packages/backend/src/mod
 
 | Category  | Modules                                                                                |
 | --------- | -------------------------------------------------------------------------------------- |
-| Banking   | `accounts`, `transactions`, `bank-sync`, `plaid`, `import`, `categories`               |
+| Banking   | `accounts`, `transactions`, `bank-sync`, `import`, `categories`                        |
 | Budgeting | `budgets`, `bills`, `subscriptions`, `smart-savings`, `savings-goals`                  |
 | Investing | `investments`, `crypto`, `real-estate`, `assets`, `benchmarking`                       |
 | Credit    | `credit`, `credit-simulator`, `debt-payoff`                                            |
