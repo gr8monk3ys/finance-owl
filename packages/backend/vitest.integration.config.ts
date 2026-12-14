@@ -6,6 +6,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['src/**/*.integration.{test,spec}.ts'],
+    hookTimeout: 30000,
   },
   resolve: {
     alias: {

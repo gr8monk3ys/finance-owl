@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fast gate that Claude Code runs before a session can finish: CI's format,
 # lint, typecheck and unit-test jobs. No Postgres, Redis, browser or build of the
-# apps; the full check before a PR also needs `test:integration` and `test:e2e`.
+# apps; the full check before a PR also needs `test:coverage` (unit + integration, with
+# the coverage thresholds) and `test:e2e`, which need Postgres.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -13,4 +14,4 @@ bun run typecheck
 bun run --filter @finance-owl/shared test
 bun run --filter @finance-owl/frontend test
 bun run --filter @finance-owl/mobile test
-bun run --filter @finance-owl/backend test --coverage
+bun run --filter @finance-owl/backend test
