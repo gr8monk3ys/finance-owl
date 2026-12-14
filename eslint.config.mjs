@@ -84,7 +84,6 @@ export default tseslint.config(
       'packages/backend/src/modules/billing/billing.service.spec.ts',
       'packages/backend/src/modules/households/households.service.spec.ts',
       'packages/backend/src/modules/import/import.service.spec.ts',
-      'packages/backend/src/modules/savings-goals/savings-goals.service.spec.ts',
       'packages/backend/src/modules/transactions/transaction-split.service.spec.ts',
       'packages/backend/src/modules/transactions/transactions.service.spec.ts',
       'packages/backend/test/e2e/setup.ts',
