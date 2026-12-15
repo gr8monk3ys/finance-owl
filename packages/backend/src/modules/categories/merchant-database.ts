@@ -5,10 +5,10 @@
  * The categorization engine normalizes incoming merchant strings before probing this map.
  */
 
-export interface MerchantEntry {
-  category: string;
-  subcategory: string;
-}
+import type { SubcategoryPath } from './default-categories';
+
+/** A node of the user's category tree; a typo here is a compile error. */
+export type MerchantEntry = SubcategoryPath;
 
 export const MERCHANT_DATABASE: Record<string, MerchantEntry> = {
   // ─── Streaming Services ──────────────────────────────────────────────
