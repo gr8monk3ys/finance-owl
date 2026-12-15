@@ -33,6 +33,22 @@ export function failWhenRouteMissing(err: unknown): void {
   if (isRouteMissing(err)) error(501, 'This feature is not available yet.');
 }
 
+/**
+ * The message of a failed response. The backend answers most errors with JSON,
+ * but a route it does not have gets Express's HTML page (`<pre>Cannot GET /api/...</pre>`).
+ */
+async function errorMessage(res: Response): Promise<string> {
+  const text = await res.text().catch(() => '');
+  try {
+    const message = (JSON.parse(text) as { message?: unknown }).message;
+    if (typeof message === 'string' && message) return message;
+  } catch {
+    const pre = /<pre>([^<]+)<\/pre>/.exec(text);
+    if (pre?.[1]) return pre[1].trim();
+  }
+  return `API error: ${res.status}`;
+}
+
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -84,8 +100,7 @@ export async function api(
           continue;
         }
 
-        const payload = await res.json().catch(() => ({ message: 'Request failed' }));
-        throw new ApiError(payload.message || `API error: ${res.status}`, res.status);
+        throw new ApiError(await errorMessage(res), res.status);
       }
 
       if (rawText) {

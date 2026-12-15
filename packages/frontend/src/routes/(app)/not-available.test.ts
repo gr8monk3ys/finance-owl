@@ -41,6 +41,23 @@ describe('pages whose backend routes do not exist', () => {
   );
 
   it.each(Object.entries(loaders))(
+    '%s answers "not available yet" when the backend sends its HTML 404 page',
+    async (_name, load) => {
+      global.fetch = vi.fn(
+        async (url: string | URL | Request) =>
+          new Response(
+            `<!DOCTYPE html><html><body><pre>Cannot GET ${new URL(String(url)).pathname}</pre></body></html>`,
+            { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } },
+          ),
+      ) as typeof fetch;
+
+      await expect(load({ locals: { accessToken: 't' } } as never)).rejects.toMatchObject({
+        status: 501,
+      });
+    },
+  );
+
+  it.each(Object.entries(loaders))(
     '%s still renders its empty shell when the backend is only failing',
     async (_name, load) => {
       global.fetch = vi.fn(async () => jsonResponse(400, 'Bad request')) as typeof fetch;

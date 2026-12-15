@@ -69,11 +69,12 @@ describe('api', () => {
   });
 
   it('surfaces backend error messages for non-retryable failures', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: false,
-      status: 401,
-      json: vi.fn().mockResolvedValue({ message: 'Invalid credentials' }),
-    }) as typeof fetch;
+    global.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message: 'Invalid credentials' }), {
+        status: 401,
+        headers: { 'content-type': 'application/json' },
+      }),
+    ) as typeof fetch;
 
     await expect(api('/auth/login')).rejects.toThrow('Invalid credentials');
   });
