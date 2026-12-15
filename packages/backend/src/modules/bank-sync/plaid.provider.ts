@@ -15,12 +15,6 @@ import type {
   InstitutionInfo,
   ConnectionHealth,
 } from './aggregator.interface';
-import type {
-  BankSyncProvider,
-  BankAccount,
-  SyncResult,
-  ExchangeResult as BankSyncExchangeResult,
-} from './bank-sync.interface';
 
 /** Narrows a caller-supplied string to a member of a Plaid enum, rejecting unknown values. */
 export function toPlaidEnum<T extends string>(members: Record<string, T>, value: string): T {
@@ -32,7 +26,7 @@ export function toPlaidEnum<T extends string>(members: Record<string, T>, value:
 }
 
 @Injectable()
-export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
+export class PlaidProvider implements BankAggregatorProvider {
   readonly name = 'plaid' as const;
 
   private readonly logger = new Logger(PlaidProvider.name);
@@ -308,7 +302,7 @@ export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
   }
 
   // ---------------------------------------------------------------------------
-  // Legacy BankSyncProvider methods (kept for backward compatibility)
+  // Plaid-specific: update-mode link token
   // ---------------------------------------------------------------------------
 
   async createUpdateLinkToken(
@@ -326,21 +320,6 @@ export class PlaidProvider implements BankAggregatorProvider, BankSyncProvider {
       linkToken: response.link_token,
       expiration: response.expiration,
     };
-  }
-
-  async exchangePublicToken(publicToken: string): Promise<BankSyncExchangeResult> {
-    const result = await this.exchangeToken(publicToken);
-    return {
-      accessToken: result.accessToken,
-      itemId: result.itemId,
-      accounts: result.accounts,
-      institutionId: result.institutionId ?? null,
-      institutionName: result.institutionName ?? null,
-    };
-  }
-
-  async removeItem(accessToken: string): Promise<void> {
-    return this.removeConnection(accessToken);
   }
 
   // ---------------------------------------------------------------------------

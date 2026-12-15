@@ -22,8 +22,8 @@ This document describes the high-level architecture of Finance Owl.
                     |              |            |           |
                +----+----+   +----+----+  +----+----+ +----+----+
                | Shared  |   |Postgres |  |  Redis  | | Ollama  |
-               |  Zod    |   |   16    |  |    7    | | ChromaDB|
-               | schemas |   +---------+  +---------+ +---------+
+               | format, |   |   16    |  |    7    | | ChromaDB|
+               | plans   |   +---------+  +---------+ +---------+
                +---------+
 
              +-------------+           +----------------+
@@ -44,7 +44,7 @@ The backend is organized into 60+ NestJS modules under `packages/backend/src/mod
 
 | Category  | Modules                                                                                |
 | --------- | -------------------------------------------------------------------------------------- |
-| Banking   | `accounts`, `transactions`, `bank-sync`, `plaid`, `import`, `categories`               |
+| Banking   | `accounts`, `transactions`, `bank-sync`, `import`, `categories`                        |
 | Budgeting | `budgets`, `bills`, `subscriptions`, `smart-savings`, `savings-goals`                  |
 | Investing | `investments`, `crypto`, `real-estate`, `assets`, `benchmarking`                       |
 | Credit    | `credit`, `credit-simulator`, `debt-payoff`                                            |
@@ -62,7 +62,7 @@ The backend is organized into 60+ NestJS modules under `packages/backend/src/mod
 - **Guards** -- JWT auth, role-based access, rate limiting (`@nestjs/throttler`)
 - **Interceptors** -- response transformation, caching
 - **Filters** -- global exception handling, Sentry error reporting
-- **Pipes** -- Zod-based validation
+- **Pipes** -- global `ValidationPipe` (class-validator DTOs)
 - **Middleware** -- Helmet security headers, request logging
 - **Crypto** -- field-level encryption utilities
 - **Cache** -- Redis-backed caching layer
@@ -137,16 +137,13 @@ The watch companion app (`packages/watch/`) provides at-a-glance financial summa
 
 ## Shared Package
 
-`packages/shared/` exports Zod schemas and constants consumed by both the frontend and backend:
+`packages/shared/` holds the TypeScript the frontend and backend both import. It has no request or response validation schemas; each API's input rules live in its backend DTOs.
 
-- `schemas/auth.ts` -- login, register, token validation
-- `schemas/accounts.ts` -- account CRUD
-- `schemas/transactions.ts` -- transaction input/filtering
-- `schemas/budgets.ts` -- budget definitions
-- `schemas/categories.ts` -- category schemas
-- `schemas/pagination.ts` -- shared pagination parameters
-
-This ensures consistent validation across the full stack.
+- `format.ts` -- currency, number and date formatting
+- `plans.ts` -- plan tiers, prices and feature limits
+- `sentry-scrub.ts` -- the Sentry event scrubber used by both apps
+- `pagination.ts` -- the `{ data, meta }` pagination envelope (`paginate`)
+- `constants.ts` -- default currency and locale
 
 ## AI Subsystem (Optional)
 
@@ -186,7 +183,7 @@ GitHub Actions workflows handle:
 1. **Self-hosted first** -- all services can run on a single machine via Docker Compose. No mandatory cloud dependencies.
 2. **Local AI** -- Ollama keeps financial data analysis entirely on-premise. The AI subsystem is optional and the app functions fully without it.
 3. **Drizzle over Prisma** -- Drizzle was chosen for its SQL-like query builder, lighter runtime, and better TypeScript inference.
-4. **Zod shared schemas** -- a single source of truth for validation that works identically on client and server.
+4. **One shared package for cross-app code** -- formatting, plan definitions, the Sentry scrubber and the pagination envelope live in `packages/shared`, so the frontend and backend cannot drift on them.
 5. **Modular monolith** -- 60+ NestJS modules provide clear domain boundaries while keeping deployment simple as a single service.
 6. **Field-level encryption** -- sensitive financial data is encrypted at rest using the application-layer `ENCRYPTION_KEY`, independent of database-level encryption.
 7. **Multi-tenant households** -- users can belong to shared households, enabling family finance management with granular permissions.

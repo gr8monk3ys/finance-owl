@@ -35,6 +35,24 @@ export default tseslint.config(
     },
   },
   {
+    files: ['packages/backend/src/**/*.ts'],
+    ignores: ['packages/backend/src/modules/bank-sync/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'plaid',
+              message:
+                'Plaid is reached only through the aggregator seam in modules/bank-sync (BankAggregatorProvider / PlaidProvider). Inject AggregatorFactory or BankSyncService instead of building a second Plaid client.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       '**/dist/**',
       '**/build/**',
