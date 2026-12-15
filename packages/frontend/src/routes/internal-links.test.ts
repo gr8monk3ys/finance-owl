@@ -12,20 +12,30 @@ function files(dir: string): string[] {
     .map((e) => `${e.parentPath}/${e.name}`);
 }
 
-/** Every directory with a page or endpoint, as a regex over URL paths. */
-function routes(): RegExp[] {
+/** Every directory with a page or endpoint, as a matcher over URL paths. */
+function routes(): { test: (path: string) => boolean }[] {
   const dirs = new Set(
     files(ROUTES)
       .filter((f) => /\/\+(page\.svelte|server\.ts)$/.test(f))
       .map((f) => f.slice(ROUTES.length, f.lastIndexOf('/'))),
   );
   return [...dirs].map((dir) => {
-    const path = dir
-      .replace(/\/\([^)]+\)/g, '')
-      .replace(/[.+]/g, '\\$&')
-      .replace(/\[\\\.\\\.\\\.[^\]]+\]/g, '.*')
-      .replace(/\[[^\]]+\]/g, '[^/]+');
-    return new RegExp(`^${path || '/'}/?$`);
+    // Route groups like (app) are not part of the URL.
+    const pattern = dir.split('/').filter((s) => s && !/^\(.+\)$/.test(s));
+    return {
+      test(path: string) {
+        const parts = path.split('/').filter(Boolean);
+        for (let i = 0; i < pattern.length; i++) {
+          const seg = pattern[i] ?? '';
+          if (/^\[\.\.\.[^\]]+\]$/.test(seg)) return true; // [...rest] takes the remainder
+          const part = parts[i];
+          if (part === undefined) return false;
+          if (/^\[[^\]]+\]$/.test(seg)) continue; // [param] takes one segment
+          if (seg !== part) return false;
+        }
+        return parts.length === pattern.length;
+      },
+    };
   });
 }
 

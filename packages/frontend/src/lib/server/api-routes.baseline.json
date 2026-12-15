@@ -1,6 +1,1 @@
-[
-  "bill-negotiation",
-  "credit",
-  "credit-simulator",
-  "financial-health"
-]
+["bill-negotiation", "credit", "credit-simulator", "financial-health"]
