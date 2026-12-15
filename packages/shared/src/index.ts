@@ -1,4 +1,4 @@
-export * from './schemas/index.js';
+export * from './pagination.js';
 export * from './constants.js';
 export * from './plans.js';
 export * from './format.js';

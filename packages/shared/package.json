@@ -10,11 +10,6 @@
       "types": "./dist/esm/index.d.ts",
       "import": "./dist/esm/index.js",
       "require": "./dist/cjs/index.js"
-    },
-    "./schemas": {
-      "types": "./dist/esm/schemas/index.d.ts",
-      "import": "./dist/esm/schemas/index.js",
-      "require": "./dist/cjs/schemas/index.js"
     }
   },
   "scripts": {
@@ -23,9 +18,6 @@
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
-  },
-  "dependencies": {
-    "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

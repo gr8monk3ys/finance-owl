@@ -6,7 +6,7 @@ Privacy-first, self-hosted personal finance manager. A Bun workspace.
 | ------------------- | -------------------------------- | -------------------------------------------------------------- |
 | `packages/backend`  | NestJS, Drizzle, Postgres, Redis | Global `api` route prefix — health is `/api/health`            |
 | `packages/frontend` | SvelteKit                        | Playwright E2E lives in `packages/frontend/e2e`                |
-| `packages/shared`   | zod schemas                      | Intended as the frontend/backend contract                      |
+| `packages/shared`   | TypeScript                       | Formatting, plans, Sentry scrubbing, pagination envelope       |
 | `packages/mobile`   | Expo SDK 58 / React Native       | Pinned to the SDK; see the ignores in `.github/dependabot.yml` |
 
 `ARCHITECTURE.md` has the full module map. `CONTRIBUTING.md` has the workflow.
