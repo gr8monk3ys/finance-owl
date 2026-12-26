@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import QRCode from 'qrcode';
 import type { Actions, PageServerLoad } from './$types';
 import { api } from '#lib/server/api.ts';
+import { setAuthCookies } from '#lib/server/auth.ts';
 import { getErrorMessage } from '#lib/server/error.ts';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -38,7 +39,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions = {
-  changePassword: async ({ request, locals }) => {
+  changePassword: async ({ request, locals, cookies }) => {
     const formData = await request.formData();
     const currentPassword = formData.get('currentPassword') as string;
     const newPassword = formData.get('newPassword') as string;
@@ -57,11 +58,13 @@ export const actions = {
     }
 
     try {
-      await api('/auth/change-password', {
+      const tokens = await api('/auth/change-password', {
         method: 'POST',
         body: { currentPassword, newPassword },
         accessToken: locals.accessToken,
       });
+      // The backend revokes every session, this one included, and answers with new tokens.
+      setAuthCookies(cookies, tokens);
       return { passwordSuccess: true };
     } catch (e: unknown) {
       return fail(400, { passwordError: getErrorMessage(e) || 'Failed to change password.' });
