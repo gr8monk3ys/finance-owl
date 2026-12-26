@@ -1,8 +1,8 @@
 # Finance Owl
 
-Privacy-first, self-hosted personal finance manager.
+Self-hosted personal finance manager.
 
-Finance Owl gives you complete control over your financial data. Track accounts, transactions, budgets, subscriptions and savings goals on your own infrastructure.
+Finance Owl tracks accounts, transactions, budgets, subscriptions and savings goals, and runs on your own server.
 
 ## Key Features
 
@@ -14,7 +14,7 @@ Finance Owl gives you complete control over your financial data. Track accounts,
 - **CSV import** and categorization rules
 - **Calculators** for mortgages, refinancing, amortization, savings, net worth and debt-to-income
 - **Mobile app companion** (iOS/Android)
-- **End-to-end encryption** for sensitive fields; WebAuthn/passkey and TOTP 2FA
+- **Encryption at rest** (AES-256-GCM) for sensitive fields; WebAuthn/passkey and TOTP 2FA
 
 ## Tech Stack
 
