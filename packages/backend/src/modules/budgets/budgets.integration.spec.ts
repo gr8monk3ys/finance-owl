@@ -65,17 +65,15 @@ describe('Budgets queries', () => {
     date: string,
     { userId = 'alice', categoryId = 'food', pending = false } = {},
   ) {
-    await db
-      .insert(schema.transactions)
-      .values({
-        userId,
-        accountId: `${userId}-checking`,
-        categoryId,
-        name: 'x',
-        amount,
-        date,
-        pending,
-      });
+    await db.insert(schema.transactions).values({
+      userId,
+      accountId: `${userId}-checking`,
+      categoryId,
+      name: 'x',
+      amount,
+      date,
+      pending,
+    });
   }
 
   it("counts this period's posted spending in the category and its children only", async () => {
@@ -96,25 +94,46 @@ describe('Budgets queries', () => {
     expect(await service.findAll('bob')).toEqual([]);
   });
 
-  it('carries the capped surplus of the last period into this one, once', async () => {
-    const { id } = await service.create('alice', {
-      categoryId: 'food',
-      amount: 600,
-      period: 'monthly',
-      rollover: true,
-      rolloverCap: 150,
+  describe('rollover', () => {
+    const rollover = { categoryId: 'food', amount: 600, period: 'monthly', rollover: true };
+
+    /** Creates the budget on `date`, then comes back to 15 November. */
+    async function createOn(date: string, rolloverCap?: number) {
+      vi.setSystemTime(new Date(`${date}T12:00:00Z`));
+      const budget = await service.create('alice', { ...rollover, rolloverCap });
+      await db.update(schema.budgets).set({ createdAt: new Date() });
+      vi.setSystemTime(new Date('2026-11-15T12:00:00Z'));
+      return budget;
+    }
+
+    it("adds last period's capped surplus to this one, however often it runs", async () => {
+      await createOn('2026-09-20', 150);
+      await spend(400, '2026-10-10');
+
+      await service.processAllRollovers();
+      await service.processAllRollovers();
+
+      const [budget] = await service.findAll('alice');
+      expect(budget).toMatchObject({ rolloverAmount: 150, effectiveBudget: 750 });
+      expect(await db.select().from(schema.budgetPeriods)).toHaveLength(1);
     });
-    await spend(400, '2026-10-10');
 
-    await service.processRollovers('alice');
-    await service.processRollovers('alice');
+    it('does not carry it on into the period after', async () => {
+      await createOn('2026-09-20');
+      await spend(400, '2026-10-10');
+      await service.processAllRollovers();
 
-    const periods = await db.select().from(schema.budgetPeriods);
-    expect(periods).toHaveLength(1);
-    expect(periods[0]).toMatchObject({
-      budgetId: id,
-      startDate: '2026-11-01',
-      rolloverAmount: 150,
+      vi.setSystemTime(new Date('2026-12-02T12:00:00Z'));
+
+      expect((await service.findAll('alice'))[0]?.rolloverAmount).toBe(0);
+    });
+
+    it('gives a budget created this period nothing from before it existed', async () => {
+      await createOn('2026-11-03');
+
+      await service.processAllRollovers();
+
+      expect((await service.findAll('alice'))[0]?.rolloverAmount).toBe(0);
     });
   });
 

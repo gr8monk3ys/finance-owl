@@ -26,6 +26,8 @@ export const JOBS = {
   WEEKLY_DIGEST: 'weekly-digest',
   /** Raise budget alerts at the 75/90/100% thresholds. */
   BUDGET_UTILIZATION: 'daily-budget-utilization',
+  /** Carry last period's surplus or overspend into budgets with rollover on. */
+  BUDGET_ROLLOVER: 'daily-budget-rollover',
 } as const;
 
 export type JobName = (typeof JOBS)[keyof typeof JOBS];
@@ -78,6 +80,15 @@ export const SCHEDULES: readonly ScheduleDefinition[] = [
     jobName: JOBS.BUDGET_UTILIZATION,
     pattern: '0 10 * * *',
     description: 'Budget alerts at the 75/90/100% thresholds (daily, 10 AM)',
+  },
+  {
+    // Daily rather than monthly: budgets have weekly to annual periods, and late transactions
+    // still change last period's result. Each run rewrites the same record.
+    id: 'daily-budget-rollover',
+    queue: QUEUES.ALERTS,
+    jobName: JOBS.BUDGET_ROLLOVER,
+    pattern: '30 3 * * *',
+    description: "Carry last period's result into rollover budgets (daily, 3:30 AM)",
   },
   {
     id: 'daily-bill-reminder',

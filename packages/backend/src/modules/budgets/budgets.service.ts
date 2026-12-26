@@ -6,7 +6,7 @@ import {
   ConflictException,
   Logger,
 } from '@nestjs/common';
-import { eq, and, gte, lte, sql, desc, inArray, isNull, or } from 'drizzle-orm';
+import { eq, and, gte, lte, sql, inArray, isNull, or } from 'drizzle-orm';
 import { DATABASE_TOKEN, type DrizzleDB } from '../../database/database.module';
 import { CacheService } from '../../common/cache/cache.service';
 import * as schema from '../../database/schema';
@@ -333,6 +333,24 @@ export class BudgetsService {
 
   // ── Rollover Processing ───────────────────────────────────────────
 
+  /** Carries last period's result into this one for every user with a rollover budget. */
+  async processAllRollovers(): Promise<number> {
+    const owners = await this.db
+      .selectDistinct({ userId: schema.budgets.userId })
+      .from(schema.budgets)
+      .where(and(eq(schema.budgets.rollover, true), eq(schema.budgets.isActive, true)));
+
+    let processed = 0;
+    for (const { userId } of owners) {
+      try {
+        processed += (await this.processRollovers(userId)).length;
+      } catch (error) {
+        this.logger.error(`Budget rollover failed for user ${userId}: ${error}`);
+      }
+    }
+    return processed;
+  }
+
   async processRollovers(userId: string) {
     const budgets = await this.db
       .select()
@@ -352,6 +370,9 @@ export class BudgetsService {
       const { period, amount, rolloverCap } = this.toBudgetRow(budget);
       const { start: prevStart, end: prevEnd } = this.getPreviousPeriodDates(period, now);
       const { start: currStart, end: currEnd } = this.getPeriodDates(period, now);
+
+      // A budget that did not exist last period has no surplus from it.
+      if (budget.createdAt >= new Date(currStart)) continue;
 
       let spent: number;
       if (budget.budgetType === 'overall') {
@@ -581,10 +602,9 @@ export class BudgetsService {
       .where(
         and(
           eq(schema.budgetPeriods.budgetId, budgetId),
-          sql`${schema.budgetPeriods.startDate} < ${currentPeriodStart}`,
+          eq(schema.budgetPeriods.startDate, currentPeriodStart),
         ),
       )
-      .orderBy(desc(schema.budgetPeriods.startDate))
       .limit(1);
 
     return Number(period?.rolloverAmount) || 0;
