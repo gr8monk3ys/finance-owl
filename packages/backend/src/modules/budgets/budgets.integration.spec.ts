@@ -115,7 +115,10 @@ describe('Budgets queries', () => {
 
       const [budget] = await service.findAll('alice');
       expect(budget).toMatchObject({ rolloverAmount: 150, effectiveBudget: 750 });
-      expect(await db.select().from(schema.budgetPeriods)).toHaveLength(1);
+      // One record, for November: October's spending must not be written into it.
+      expect(await db.select().from(schema.budgetPeriods)).toMatchObject([
+        { startDate: '2026-11-01', rolloverAmount: 150, spentAmount: 0 },
+      ]);
     });
 
     it('does not carry it on into the period after', async () => {

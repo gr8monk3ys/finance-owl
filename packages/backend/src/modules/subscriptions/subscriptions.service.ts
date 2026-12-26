@@ -2,7 +2,7 @@ import { Injectable, Inject, NotFoundException } from '@nestjs/common';
 import { eq, and, desc, sql } from 'drizzle-orm';
 import { DATABASE_TOKEN, type DrizzleDB } from '../../database/database.module';
 import * as schema from '../../database/schema';
-import { addOneCycle, monthlyMultiplier } from './frequency';
+import { addCycles, monthlyMultiplier } from './frequency';
 import { firstRow } from '../../common/db/first-row';
 
 export interface SubscriptionSummary {
@@ -407,17 +407,14 @@ export class SubscriptionsService {
     }
 
     const dates: string[] = [];
-    let current = new Date(nextExpectedDate);
+    const first = new Date(nextExpectedDate);
 
-    // Move forward if date is in the past
-    while (current < rangeStart) {
-      current = addOneCycle(current, frequency);
-    }
-
-    // Collect dates within range
-    while (current <= rangeEnd) {
-      dates.push(current.toISOString().slice(0, 10));
-      current = addOneCycle(current, frequency);
+    for (
+      let cycle = 0, date = first;
+      date <= rangeEnd;
+      date = addCycles(first, frequency, ++cycle)
+    ) {
+      if (date >= rangeStart) dates.push(date.toISOString().slice(0, 10));
     }
 
     return dates;

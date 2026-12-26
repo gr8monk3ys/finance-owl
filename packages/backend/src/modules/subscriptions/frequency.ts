@@ -95,32 +95,37 @@ export function frequencyForInterval(medianDays: number): SubscriptionFrequency 
   return null;
 }
 
-/**
- * Advance a date by one billing cycle, calendar-aware for monthly and longer
- * cadences so a bill does not drift backwards through the year.
- */
-export function addOneCycle(date: Date, frequency: string): Date {
-  const next = new Date(date);
+/** Calendar months in one cycle, for the cadences that are counted in months. */
+const CYCLE_MONTHS: Partial<Record<string, number>> = {
+  monthly: 1,
+  bimonthly: 2,
+  quarterly: 3,
+  semiannual: 6,
+  annual: 12,
+};
 
-  switch (frequency) {
-    case 'monthly':
-      next.setUTCMonth(next.getUTCMonth() + 1);
-      break;
-    case 'bimonthly':
-      next.setUTCMonth(next.getUTCMonth() + 2);
-      break;
-    case 'quarterly':
-      next.setUTCMonth(next.getUTCMonth() + 3);
-      break;
-    case 'semiannual':
-      next.setUTCMonth(next.getUTCMonth() + 6);
-      break;
-    case 'annual':
-      next.setUTCFullYear(next.getUTCFullYear() + 1);
-      break;
-    default:
-      next.setUTCDate(next.getUTCDate() + frequencyDays(frequency));
+/**
+ * Advance a date by billing cycles, calendar-aware for monthly and longer
+ * cadences so a bill does not drift backwards through the year. A bill on the
+ * 31st falls on the last day of a shorter month. To list several charges, count
+ * cycles from the first one: stepping from February's 28th would lose the 31st.
+ */
+export function addCycles(date: Date, frequency: string, cycles: number): Date {
+  const next = new Date(date);
+  const months = CYCLE_MONTHS[frequency];
+
+  if (months === undefined) {
+    next.setUTCDate(next.getUTCDate() + frequencyDays(frequency) * cycles);
+    return next;
   }
 
+  next.setUTCDate(1);
+  next.setUTCMonth(next.getUTCMonth() + months * cycles);
+  const lastDay = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0));
+  next.setUTCDate(Math.min(date.getUTCDate(), lastDay.getUTCDate()));
   return next;
+}
+
+export function addOneCycle(date: Date, frequency: string): Date {
+  return addCycles(date, frequency, 1);
 }

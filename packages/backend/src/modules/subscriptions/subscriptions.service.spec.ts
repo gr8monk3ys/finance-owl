@@ -126,4 +126,12 @@ describe('SubscriptionsService.getUpcomingBills', () => {
       '2026-04-03',
     ]);
   });
+
+  it('keeps a bill on the 31st at the end of every month', async () => {
+    expect(await datesFor('2025-12-31', 'monthly', 90)).toEqual([
+      '2026-01-31',
+      '2026-02-28',
+      '2026-03-31',
+    ]);
+  });
 });

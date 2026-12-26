@@ -401,10 +401,7 @@ export class BudgetsService {
       if (existingPeriod) {
         await this.db
           .update(schema.budgetPeriods)
-          .set({
-            rolloverAmount: rollover,
-            spentAmount: spent,
-          })
+          .set({ rolloverAmount: rollover })
           .where(eq(schema.budgetPeriods.id, existingPeriod.id));
       } else {
         await this.db.insert(schema.budgetPeriods).values({
