@@ -5,8 +5,8 @@ Thank you for your interest in contributing. This guide covers the development w
 ## Prerequisites
 
 - **Node.js** >= 20
-- **pnpm** 9 (`corepack enable && corepack prepare pnpm@9.15.0 --activate`)
-- **Docker** and Docker Compose (for PostgreSQL, Redis, and optional AI services)
+- **Bun** 1.4 or newer
+- **Docker** and Docker Compose (for PostgreSQL and Redis)
 
 ## Development Setup
 
@@ -16,7 +16,7 @@ git clone https://github.com/<your-user>/finance-owl.git
 cd finance-owl
 
 # 2. Install dependencies
-pnpm install
+bun install
 
 # 3. Start infrastructure
 docker compose up -d postgres redis
@@ -26,11 +26,11 @@ cp packages/backend/.env.example packages/backend/.env
 # Fill in required values: DATABASE_URL, JWT_SECRET, JWT_REFRESH_SECRET, ENCRYPTION_KEY
 
 # 5. Set up the database
-pnpm --filter @finance-owl/backend db:migrate
-pnpm --filter @finance-owl/backend db:seed
+bun run --filter @finance-owl/backend db:migrate
+bun run --filter @finance-owl/backend db:seed
 
 # 6. Start development servers
-pnpm dev
+bun run dev
 ```
 
 Frontend: `http://localhost:3000` | Backend API: `http://localhost:4000` | Swagger docs: `http://localhost:4000/api/docs`
@@ -85,10 +85,10 @@ feat(backend)!: change authentication token format
 2. Make your changes with clear, focused commits.
 3. Ensure all checks pass locally:
    ```bash
-   pnpm lint
-   pnpm typecheck
-   pnpm test
-   pnpm format:check
+   bun run lint
+   bun run typecheck
+   bun run test
+   bun run format:check
    ```
 4. Open a pull request against `main`.
 5. Fill in the PR template -- describe what changed and why.
@@ -104,11 +104,11 @@ feat(backend)!: change authentication token format
 
 ## Testing
 
-| Level       | Command                 | Notes                                    |
-| ----------- | ----------------------- | ---------------------------------------- |
-| Unit        | `pnpm test`             | Vitest, runs in all packages             |
-| Integration | `pnpm test:integration` | Requires running Postgres and Redis      |
-| E2E         | `pnpm test:e2e`         | Backend: Supertest; Frontend: Playwright |
+| Level       | Command                    | Notes                                    |
+| ----------- | -------------------------- | ---------------------------------------- |
+| Unit        | `bun run test`             | Vitest, runs in all packages             |
+| Integration | `bun run test:integration` | Requires running Postgres and Redis      |
+| E2E         | `bun run test:e2e`         | Backend: Supertest; Frontend: Playwright |
 
 - Write unit tests for business logic and utility functions.
 - Write integration tests for database queries and API endpoints.
@@ -117,7 +117,7 @@ feat(backend)!: change authentication token format
 ## Project-Specific Guidelines
 
 - **Backend modules** follow NestJS conventions: `module.ts`, `controller.ts`, `service.ts`, `*.spec.ts`.
-- **Database changes** require a Drizzle migration: run `pnpm --filter @finance-owl/backend db:generate` after modifying schema files.
+- **Database changes** require a Drizzle migration: run `bun run --filter @finance-owl/backend db:generate` after modifying schema files.
 - **Shared code** in `packages/shared` is used by both frontend and backend. Changes there affect multiple packages.
 - **Security-sensitive changes** (auth, encryption, permissions) require extra review. See [SECURITY.md](SECURITY.md).
 

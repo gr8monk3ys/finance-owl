@@ -162,6 +162,15 @@ describe('frequency', () => {
       expect(semi.getUTCDate()).toBe(31);
     });
 
+    it('charges a bill on the 31st on the last day of a shorter month', () => {
+      const day = (iso: string, frequency: string) =>
+        addOneCycle(new Date(iso), frequency).toISOString().slice(0, 10);
+
+      expect(day('2026-01-31', 'monthly')).toBe('2026-02-28');
+      expect(day('2026-08-31', 'quarterly')).toBe('2026-11-30');
+      expect(day('2024-02-29', 'annual')).toBe('2025-02-28');
+    });
+
     it('does not mutate the input date', () => {
       const start = new Date(Date.UTC(2024, 0, 1));
       addOneCycle(start, 'annual');

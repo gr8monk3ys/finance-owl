@@ -23,6 +23,24 @@ export interface RegisterRequest {
   password: string;
 }
 
+export interface Session {
+  id: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
+// ── Notifications ─────────────────────────────────────────────────────────────
+
+export interface NotificationPreferences {
+  emailBillReminders: boolean;
+  emailBudgetAlerts: boolean;
+  emailAnomalies: boolean;
+  emailWeeklyDigest: boolean;
+  billReminderDaysBefore: number;
+}
+
 // ── Accounts ─────────────────────────────────────────────────────────────────
 
 export type AccountType =

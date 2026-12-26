@@ -46,7 +46,7 @@
           id: 'gs-3',
           question: 'How do I connect my bank accounts?',
           answer:
-            'Go to Dashboard and click "Add Account" or navigate to Settings > Banking. If connected-account integrations are enabled for your workspace, you will be guided through the supported provider flow and can choose which accounts to link. If not, you can still add manual accounts and keep using budgets and transaction review.',
+            'Go to Accounts. If connected-account integrations are enabled for your workspace, you will be guided through the supported provider flow and can choose which accounts to link. If not, you can still add manual accounts and keep using budgets and transaction review.',
         },
         {
           id: 'gs-4',
@@ -64,7 +64,7 @@
           id: 'gs-6',
           question: 'How do I set up my first budget?',
           answer:
-            'Navigate to Budgets from the sidebar and click "Create Budget." You can choose from pre-built templates or create a custom budget. Our envelope-based system lets you assign every dollar a purpose. The AI assistant can also suggest a budget based on your spending patterns.',
+            'Navigate to Budgets from the sidebar and click "Create Budget." Pick a category and an amount. The adaptive budgets page can also suggest amounts based on what you actually spend.',
         },
       ],
     },
@@ -84,7 +84,7 @@
           id: 'bc-2',
           question: 'Why is my bank connection showing an error?',
           answer:
-            'Connection errors can happen when an institution changes its login flow, requires additional verification, or has a temporary outage. Try reconnecting the account from Settings > Banking. If the issue persists, wait a bit and try again or contact support with the institution name and any error details.',
+            'Connection errors can happen when an institution changes its login flow, requires additional verification, or has a temporary outage. Try reconnecting it from Accounts. If the issue persists, wait a bit and try again or contact support with the institution name and any error details.',
         },
         {
           id: 'bc-3',
@@ -96,7 +96,7 @@
           id: 'bc-4',
           question: 'Can I disconnect a bank account?',
           answer:
-            'Yes. Go to Settings > Banking, find the account you want to disconnect, and click "Remove." This immediately revokes our access to that institution. Historical transaction data will be retained unless you request deletion through Settings > Privacy.',
+            'Yes. Go to Accounts, find the connection and remove it. This immediately revokes our access to that institution. Historical transaction data will be retained unless you request deletion through Settings > Data & Privacy.',
         },
         {
           id: 'bc-5',
@@ -108,33 +108,27 @@
     },
     {
       id: 'budgets',
-      title: 'Budgets & Envelopes',
+      title: 'Budgets',
       icon: 'target',
       iconColor: 'text-rose-400 bg-rose-600/20',
       items: [
         {
-          id: 'b-1',
-          question: 'What is envelope budgeting?',
-          answer:
-            'Envelope budgeting is a method where you allocate specific amounts of money to different spending categories (envelopes) at the beginning of each month. When an envelope is empty, you stop spending in that category. It helps you live within your means and prioritize what matters most.',
-        },
-        {
           id: 'b-2',
           question: 'How does auto-categorization work?',
           answer:
-            'Our AI automatically categorizes your transactions based on merchant information, transaction descriptions, and your past categorization patterns. You can always manually recategorize a transaction, and the AI learns from your corrections to improve future accuracy.',
+            'Transactions are categorized from the merchant, the description, your own rules and your past corrections. You can always change a category by hand.',
         },
         {
           id: 'b-3',
           question: 'Can I roll over unused budget amounts?',
           answer:
-            'Yes. In your budget settings, you can enable "rollover" for individual envelopes. Unused amounts will carry forward to the next month. This is great for savings categories or variable expenses like car maintenance.',
+            'Yes. In your budget settings, you can enable "rollover" for individual budgets. Unused amounts will carry forward to the next month. This is great for savings categories or variable expenses like car maintenance.',
         },
         {
           id: 'b-4',
           question: 'How do I handle shared expenses?',
           answer:
-            'Household and shared-finance workflows live in the Premium tier. Use shared budgets, goals, and household views when multiple people need visibility into the same plan.',
+            'Household sharing is part of the Premium plan. Invite the other person to a household and share the accounts you both need to see.',
         },
         {
           id: 'b-5',
@@ -146,7 +140,7 @@
           id: 'b-6',
           question: 'What happens if I overspend in a category?',
           answer:
-            "Overspent categories are highlighted in red on your budget view. You can either transfer money from another envelope to cover it, or the overspent amount will be deducted from next month's allocation. You will also receive a notification if you have spending alerts enabled.",
+            'Overspent budgets are highlighted in red on the Budgets page, and you get an email when a budget passes one of its alert thresholds, if budget alerts are on in Settings > Notifications.',
         },
       ],
     },
@@ -160,7 +154,7 @@
           id: 's-1',
           question: 'How does subscription detection work?',
           answer:
-            'We analyze your transaction history to automatically detect recurring charges. Our AI identifies patterns in merchant names, amounts, and billing intervals to surface subscriptions you may not be tracking. Detected subscriptions appear in your Subscriptions dashboard.',
+            'We analyze your transaction history to automatically detect recurring charges, looking for patterns in merchant names, amounts, and billing intervals to surface subscriptions you may not be tracking. Detected subscriptions appear in your Subscriptions dashboard.',
         },
         {
           id: 's-2',
@@ -169,22 +163,16 @@
             'Finance Owl helps you identify recurring charges, review subscription history, and keep track of cancellation steps. Some providers include direct handoff links, but most cancellations are still completed with the provider.',
         },
         {
-          id: 's-3',
-          question: 'How does bill negotiation work?',
-          answer:
-            'The bill negotiation workflow gives you structured prompts, prep notes, and a place to track the outcome when you call or message a provider. It is designed to help you run the conversation well, not to guarantee a lower rate.',
-        },
-        {
           id: 's-4',
           question: 'Can I set up bill reminders?',
           answer:
-            'Yes. Navigate to Bills and add your recurring bills with their due dates. You will receive reminders via email and/or push notification before each bill is due. You can customize reminder timing (1 day, 3 days, or 1 week before) in Settings > Notifications.',
+            'Yes. Upcoming bills come from your subscriptions and recurring charges, and a reminder is emailed before each one is due. Turn reminders on or off, and choose how many days ahead they arrive, in Settings > Notifications.',
         },
         {
           id: 's-5',
           question: 'What if a subscription is incorrectly detected?',
           answer:
-            'You can dismiss false detections from the Subscriptions page. Click the three-dot menu on any subscription and select "Not a subscription." Our AI will learn from this correction and improve its detection accuracy over time.',
+            'You can dismiss false detections from the Subscriptions page. It stops counting toward your totals and your upcoming bills.',
         },
       ],
     },
@@ -216,13 +204,13 @@
           id: 'bp-4',
           question: 'What happens to my data if I downgrade?',
           answer:
-            'Your data is never deleted when downgrading. All your transaction history, budgets, and settings are preserved. However, some premium features (like AI insights and advanced reports) will become read-only until you upgrade again.',
+            'Your data is never deleted when downgrading. All your transaction history, budgets, and settings are preserved.',
         },
         {
           id: 'bp-5',
           question: 'How does Premium household sharing work?',
           answer:
-            'Premium includes household sharing for up to 10 members, along with shared budgets, shared goals, and advisor access. It is the plan to choose when multiple people need a coordinated financial view.',
+            'Premium includes a household of up to 10 members. Each member chooses which of their accounts the household can see.',
         },
       ],
     },
@@ -252,9 +240,9 @@
         },
         {
           id: 'sec-4',
-          question: 'Can I export or delete my data?',
+          question: 'Can I delete my data?',
           answer:
-            'Yes. You can export all your data in JSON or CSV format from Settings > Privacy > Data Export. To delete your account and all associated data, go to Settings > Privacy > Delete Account. Data is permanently removed within 30 days of deletion.',
+            'Yes. Request deletion of your account and all associated data from Settings > Data & Privacy. It is scheduled for 14 days later, and you can cancel it on the same page until then.',
         },
         {
           id: 'sec-5',

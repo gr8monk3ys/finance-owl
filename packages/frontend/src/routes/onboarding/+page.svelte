@@ -54,25 +54,13 @@
     {
       id: 'save',
       label: 'Save more money',
-      description: 'Automate savings and build an emergency fund',
-      checked: false,
-    },
-    {
-      id: 'debt',
-      label: 'Pay off debt',
-      description: 'Create a debt payoff strategy',
-      checked: false,
-    },
-    {
-      id: 'invest',
-      label: 'Build investments',
-      description: 'Track and grow your portfolio',
+      description: 'Set savings goals and build an emergency fund',
       checked: false,
     },
     {
       id: 'budget',
       label: 'Stay on budget',
-      description: 'Zero-based budgeting with envelopes',
+      description: 'A budget per category, with alerts',
       checked: false,
     },
   ]);

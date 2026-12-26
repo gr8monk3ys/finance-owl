@@ -37,7 +37,7 @@ export class AuditService {
       .offset(offset);
 
     const [countResult] = await this.db
-      .select({ count: sql<number>`COUNT(*)` })
+      .select({ count: sql`COUNT(*)`.mapWith(Number) })
       .from(schema.auditLog)
       .where(eq(schema.auditLog.userId, userId));
 

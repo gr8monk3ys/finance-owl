@@ -1,251 +1,67 @@
 <script lang="ts">
   import { formatPercent } from '#lib/utils/format.ts';
-  import { Card, Button, Modal } from '#lib/components/ui/index.ts';
-  import { isWidgetAvailable } from '#lib/config/features.ts';
-  import { enhance } from '$app/forms';
+  import { Button, Modal } from '#lib/components/ui/index.ts';
+  import {
+    DEFAULT_WIDGETS,
+    WIDGET_META,
+    restoreLayout,
+    type Widget,
+    type WidgetType,
+  } from '#lib/utils/dashboard-layout.ts';
+  import { onMount } from 'svelte';
   import NetWorthWidget from '#lib/components/dashboard/NetWorthWidget.svelte';
-  import SpendingCategoryWidget from '#lib/components/dashboard/SpendingCategoryWidget.svelte';
   import BudgetProgressWidget from '#lib/components/dashboard/BudgetProgressWidget.svelte';
   import RecentTransactionsWidget from '#lib/components/dashboard/RecentTransactionsWidget.svelte';
   import AccountBalancesWidget from '#lib/components/dashboard/AccountBalancesWidget.svelte';
   import UpcomingBillsWidget from '#lib/components/dashboard/UpcomingBillsWidget.svelte';
   import SavingsGoalsWidget from '#lib/components/dashboard/SavingsGoalsWidget.svelte';
-  import CashFlowWidget from '#lib/components/dashboard/CashFlowWidget.svelte';
-  import CreditScoreWidget from '#lib/components/dashboard/CreditScoreWidget.svelte';
   import QuickActionsWidget from '#lib/components/dashboard/QuickActionsWidget.svelte';
-  import SafeToSpendWidget from '#lib/components/dashboard/SafeToSpendWidget.svelte';
   import type { PageData } from './$types';
   import { formatCurrency as fmt } from '@finance-owl/shared';
 
   let { data } = $props<{ data: PageData }>();
 
-  // Widget type registry
-  const widgetMeta: Record<string, { label: string; description: string }> = {
-    'net-worth': { label: 'Net Worth', description: 'Net worth summary with trend indicator' },
-    'spending-category': {
-      label: 'Spending by Category',
-      description: 'Donut chart of spending by category',
-    },
-    'budget-progress': {
-      label: 'Budget Progress',
-      description: 'Progress bars for top budgets',
-    },
-    'recent-transactions': {
-      label: 'Recent Transactions',
-      description: 'Latest transactions list',
-    },
-    'account-balances': {
-      label: 'Account Balances',
-      description: 'All account balances at a glance',
-    },
-    'upcoming-bills': { label: 'Upcoming Bills', description: 'Next upcoming bill payments' },
-    'savings-goals': {
-      label: 'Savings Goals',
-      description: 'Track progress toward savings goals',
-    },
-    'cash-flow': {
-      label: 'Cash Flow',
-      description: 'Monthly income vs expenses chart',
-    },
-    'credit-score': {
-      label: 'Credit Score',
-      description: 'Credit score gauge display',
-    },
-    'quick-actions': {
-      label: 'Quick Actions',
-      description: 'Shortcut buttons for common actions',
-    },
-    'safe-to-spend': {
-      label: 'Safe to Spend',
-      description: 'How much you can safely spend with a quick calculator',
-    },
-  };
+  const LAYOUT_KEY = 'fo_dashboard_layout';
 
-  // Default layout
-  const allWidgets = [
-    {
-      id: 'net-worth',
-      type: 'net-worth',
-      position: { x: 0, y: 0, w: 1, h: 1 },
-      config: {},
-      visible: true,
-    },
-    {
-      id: 'spending-category',
-      type: 'spending-category',
-      position: { x: 1, y: 0, w: 1, h: 1 },
-      config: {},
-      visible: true,
-    },
-    {
-      id: 'budget-progress',
-      type: 'budget-progress',
-      position: { x: 2, y: 0, w: 1, h: 1 },
-      config: {},
-      visible: true,
-    },
-    {
-      id: 'recent-transactions',
-      type: 'recent-transactions',
-      position: { x: 0, y: 1, w: 1, h: 1 },
-      config: {},
-      visible: true,
-    },
-    {
-      id: 'account-balances',
-      type: 'account-balances',
-      position: { x: 1, y: 1, w: 1, h: 1 },
-      config: {},
-      visible: true,
-    },
-    {
-      id: 'upcoming-bills',
-      type: 'upcoming-bills',
-      position: { x: 2, y: 1, w: 1, h: 1 },
-      config: {},
-      visible: true,
-    },
-    {
-      id: 'cash-flow',
-      type: 'cash-flow',
-      position: { x: 0, y: 2, w: 1, h: 1 },
-      config: {},
-      visible: true,
-    },
-    {
-      id: 'savings-goals',
-      type: 'savings-goals',
-      position: { x: 1, y: 2, w: 1, h: 1 },
-      config: {},
-      visible: true,
-    },
-    {
-      id: 'credit-score',
-      type: 'credit-score',
-      position: { x: 2, y: 2, w: 1, h: 1 },
-      config: {},
-      visible: true,
-    },
-    {
-      id: 'safe-to-spend',
-      type: 'safe-to-spend',
-      position: { x: 0, y: 3, w: 1, h: 1 },
-      config: {},
-      visible: true,
-    },
-    {
-      id: 'quick-actions',
-      type: 'quick-actions',
-      position: { x: 1, y: 3, w: 1, h: 1 },
-      config: {},
-      visible: true,
-    },
-  ];
+  let widgets = $state<Widget[]>(DEFAULT_WIDGETS);
+  const visibleWidgets = $derived(widgets.filter((w) => w.visible));
 
-  type Widget = (typeof allWidgets)[number];
-
-  // Widgets fed only by removed endpoints are hidden everywhere, saved layouts included.
-  const defaultWidgets = allWidgets.filter((w) => isWidgetAvailable(w.type));
-
-  let widgets = $state<Widget[]>([...defaultWidgets]);
-
-  $effect(() => {
-    if (data.widgetLayout && Array.isArray(data.widgetLayout)) {
-      widgets = (data.widgetLayout as Widget[]).filter((w) => isWidgetAvailable(w.type));
-    }
+  onMount(() => {
+    widgets = restoreLayout(localStorage.getItem(LAYOUT_KEY));
   });
 
-  let editMode = $state(false);
-  let saving = $state(false);
   let showCustomize = $state(false);
 
-  // Editing copies
+  // Editing copy, so Cancel leaves the dashboard as it was.
   let editWidgets = $state<Widget[]>([]);
 
-  const visibleWidgets = $derived(
-    widgets
-      .filter((w) => w.visible)
-      .sort((a, b) => {
-        if (a.position.y !== b.position.y) return a.position.y - b.position.y;
-        return a.position.x - b.position.x;
-      }),
-  );
-
   function openCustomize() {
-    editWidgets = widgets.map((w) => ({ ...w, position: { ...w.position } }));
+    editWidgets = widgets.map((w) => ({ ...w }));
     showCustomize = true;
   }
 
   function closeCustomize() {
     showCustomize = false;
-    editWidgets = [];
   }
 
-  function toggleWidget(id: string) {
-    editWidgets = editWidgets.map((w) => (w.id === id ? { ...w, visible: !w.visible } : w));
+  function toggleWidget(type: WidgetType) {
+    editWidgets = editWidgets.map((w) => (w.type === type ? { ...w, visible: !w.visible } : w));
   }
 
-  function moveWidgetUp(index: number) {
-    if (index <= 0) return;
+  function moveWidget(index: number, offset: -1 | 1) {
     const updated = [...editWidgets];
-    const above = updated[index - 1];
-    const current = updated[index];
-    if (!above || !current) return;
-    [updated[index - 1], updated[index]] = [current, above];
-    // Recalculate positions
-    updated.forEach((w, i) => {
-      w.position = { x: i % 3, y: Math.floor(i / 3), w: 1, h: 1 };
-    });
+    updated.splice(index + offset, 0, ...updated.splice(index, 1));
     editWidgets = updated;
   }
 
-  function moveWidgetDown(index: number) {
-    if (index >= editWidgets.length - 1) return;
-    const updated = [...editWidgets];
-    const current = updated[index];
-    const below = updated[index + 1];
-    if (!current || !below) return;
-    [updated[index], updated[index + 1]] = [below, current];
-    updated.forEach((w, i) => {
-      w.position = { x: i % 3, y: Math.floor(i / 3), w: 1, h: 1 };
-    });
-    editWidgets = updated;
+  function saveLayout() {
+    widgets = editWidgets;
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify(widgets));
+    showCustomize = false;
   }
 
-  async function saveLayout() {
-    saving = true;
-    widgets = editWidgets.map((w) => ({ ...w }));
-    try {
-      const res = await fetch('?/saveLayout', {
-        method: 'POST',
-        body: new URLSearchParams({ widgets: JSON.stringify(widgets) }),
-      });
-      if (res.ok) {
-        showCustomize = false;
-      }
-    } catch {
-      // silent fail - layout still updated locally
-    } finally {
-      saving = false;
-      showCustomize = false;
-    }
-  }
-
-  async function resetLayout() {
-    saving = true;
-    try {
-      await fetch('?/resetLayout', { method: 'POST' });
-      widgets = defaultWidgets.map((w) => ({ ...w, position: { ...w.position } }));
-      editWidgets = widgets.map((w) => ({ ...w, position: { ...w.position } }));
-    } catch {
-      // silent fail
-    } finally {
-      saving = false;
-    }
-  }
-
-  function fmtPct(pct: number): string {
-    return formatPercent(pct, 1, { signed: true });
+  function resetLayout() {
+    editWidgets = DEFAULT_WIDGETS.map((w) => ({ ...w }));
   }
 
   const hasData = $derived(data.netWorth.accountCount > 0 || data.recentTransactions.length > 0);
@@ -255,7 +71,7 @@
   <title>Dashboard - Finance Owl</title>
   <meta
     name="description"
-    content="Track net worth, monthly spending, budgets, cash flow, and recent financial activity from the Finance Owl dashboard."
+    content="Track net worth, monthly spending, budgets, upcoming bills, and recent financial activity from the Finance Owl dashboard."
   />
 </svelte:head>
 
@@ -368,36 +184,9 @@
           <p class="text-sm font-medium text-blue-300/80">Monthly Spending</p>
         </div>
         <p class="count-up mt-2 text-2xl font-bold text-white">
-          {fmt(data.dashboard.currentMonthSpending)}
+          {data.monthSpending === null ? '--' : fmt(data.monthSpending)}
         </p>
-        {#if data.dashboard.lastMonthSpending > 0}
-          <p
-            class="mt-1 flex items-center gap-1 text-xs {data.dashboard.spendingChange > 0
-              ? 'text-rose-400'
-              : 'text-primary-400'}"
-          >
-            <svg aria-hidden="true" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
-              {#if data.dashboard.spendingChange > 0}
-                <path
-                  fill-rule="evenodd"
-                  d="M12 13a1 1 0 10-2 0V7.414l-1.293 1.293a1 1 0 01-1.414-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L12 7.414V13z"
-                  clip-rule="evenodd"
-                  transform="rotate(180 10 10)"
-                />
-              {:else}
-                <path
-                  fill-rule="evenodd"
-                  d="M12 7a1 1 0 10-2 0v5.586l-1.293-1.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L12 12.586V7z"
-                  clip-rule="evenodd"
-                  transform="rotate(180 10 10)"
-                />
-              {/if}
-            </svg>
-            {fmtPct(data.dashboard.spendingChange)} vs last month
-          </p>
-        {:else}
-          <p class="mt-1 text-xs text-surface-400">This month</p>
-        {/if}
+        <p class="mt-1 text-xs text-surface-400">This month</p>
       </div>
     </div>
 
@@ -522,14 +311,12 @@
   {:else}
     <!-- Widget grid -->
     <div class="stagger-children grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {#each visibleWidgets as widget (widget.id)}
+      {#each visibleWidgets as widget (widget.type)}
         <div
           class="min-h-[280px] {widget.type === 'net-worth' ? 'sm:col-span-2 lg:col-span-1' : ''}"
         >
           {#if widget.type === 'net-worth'}
-            <NetWorthWidget netWorth={data.netWorth} netWorthHistory={data.netWorthHistory} />
-          {:else if widget.type === 'spending-category'}
-            <SpendingCategoryWidget categoryBreakdown={data.dashboard.categoryBreakdown} />
+            <NetWorthWidget netWorth={data.netWorth} />
           {:else if widget.type === 'budget-progress'}
             <BudgetProgressWidget budgets={data.budgets} />
           {:else if widget.type === 'recent-transactions'}
@@ -540,12 +327,6 @@
             <UpcomingBillsWidget bills={data.upcomingBills} />
           {:else if widget.type === 'savings-goals'}
             <SavingsGoalsWidget goals={data.savingsGoals} />
-          {:else if widget.type === 'cash-flow'}
-            <CashFlowWidget monthlyTrend={data.monthlyTrend} />
-          {:else if widget.type === 'credit-score'}
-            <CreditScoreWidget creditScore={data.creditScore} />
-          {:else if widget.type === 'safe-to-spend'}
-            <SafeToSpendWidget safeToSpend={data.safeToSpend} />
           {:else if widget.type === 'quick-actions'}
             <QuickActionsWidget />
           {/if}
@@ -563,11 +344,12 @@
 <Modal open={showCustomize} onclose={closeCustomize} title="Customize Dashboard">
   <div class="space-y-4">
     <p class="text-sm text-surface-400">
-      Toggle widgets on or off, and reorder them using the arrow buttons.
+      Toggle widgets on or off, and reorder them using the arrow buttons. Your layout is saved in
+      this browser.
     </p>
 
     <div class="max-h-96 divide-y divide-surface-700/50 overflow-y-auto">
-      {#each editWidgets as widget, i (widget.id)}
+      {#each editWidgets as widget, i (widget.type)}
         <div
           class="flex items-center gap-3 py-3 transition-colors hover:bg-surface-750/50 px-2 -mx-2 rounded-lg"
         >
@@ -577,8 +359,8 @@
             class="relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200 hover:brightness-110 {widget.visible
               ? 'bg-primary-600'
               : 'bg-surface-600'}"
-            onclick={() => toggleWidget(widget.id)}
-            aria-label="Toggle {widgetMeta[widget.type]?.label}"
+            onclick={() => toggleWidget(widget.type)}
+            aria-label="Toggle {WIDGET_META[widget.type].label}"
           >
             <span
               class="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 {widget.visible
@@ -590,10 +372,10 @@
           <!-- Widget info -->
           <div class="min-w-0 flex-1">
             <p class="text-sm font-medium text-white">
-              {widgetMeta[widget.type]?.label || widget.type}
+              {WIDGET_META[widget.type].label}
             </p>
             <p class="text-xs text-surface-400">
-              {widgetMeta[widget.type]?.description || ''}
+              {WIDGET_META[widget.type].description}
             </p>
           </div>
 
@@ -603,7 +385,7 @@
               type="button"
               class="rounded p-0.5 text-surface-400 hover:bg-surface-700 hover:text-white disabled:opacity-30 transition-colors"
               disabled={i === 0}
-              onclick={() => moveWidgetUp(i)}
+              onclick={() => moveWidget(i, -1)}
               aria-label="Move up"
             >
               <svg
@@ -621,7 +403,7 @@
               type="button"
               class="rounded p-0.5 text-surface-400 hover:bg-surface-700 hover:text-white disabled:opacity-30 transition-colors"
               disabled={i === editWidgets.length - 1}
-              onclick={() => moveWidgetDown(i)}
+              onclick={() => moveWidget(i, 1)}
               aria-label="Move down"
             >
               <svg
@@ -642,14 +424,10 @@
 
     <!-- Action buttons -->
     <div class="flex items-center justify-between border-t border-surface-700 pt-4">
-      <Button variant="ghost" size="sm" onclick={resetLayout} loading={saving}>
-        Reset to Default
-      </Button>
+      <Button variant="ghost" size="sm" onclick={resetLayout}>Reset to Default</Button>
       <div class="flex gap-2">
         <Button variant="secondary" size="sm" onclick={closeCustomize}>Cancel</Button>
-        <Button variant="primary" size="sm" onclick={saveLayout} loading={saving}>
-          Save Layout
-        </Button>
+        <Button variant="primary" size="sm" onclick={saveLayout}>Save Layout</Button>
       </div>
     </div>
   </div>

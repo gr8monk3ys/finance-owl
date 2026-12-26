@@ -9,7 +9,6 @@
   import PullToRefresh from '#lib/components/layout/PullToRefresh.svelte';
   import InstallPrompt from '#lib/components/layout/InstallPrompt.svelte';
   import { tenantBranding, initTenantBranding, appName } from '#lib/stores/tenant.ts';
-  import { isRouteAvailable } from '#lib/config/features.ts';
 
   let { data, children } = $props<{ data: LayoutData; children: any }>();
   let mobileMenuOpen = $state(false);
@@ -30,44 +29,27 @@
     href: string;
     label: string;
     icon: string;
-    group: 'main' | 'finance' | 'insights' | 'tools';
+    group: 'main' | 'finance' | 'tools';
   }
 
-  const allNavItems: NavItem[] = [
+  const navItems: NavItem[] = [
     { href: '/dashboard', label: 'Dashboard', icon: 'home', group: 'main' },
     { href: '/accounts', label: 'Accounts', icon: 'wallet', group: 'main' },
     { href: '/transactions', label: 'Transactions', icon: 'list', group: 'main' },
     { href: '/budgets', label: 'Budgets', icon: 'target', group: 'finance' },
-    { href: '/envelopes', label: 'Envelopes', icon: 'inbox', group: 'finance' },
     { href: '/bills', label: 'Bills', icon: 'calendar', group: 'finance' },
     { href: '/subscriptions', label: 'Subscriptions', icon: 'repeat', group: 'finance' },
     { href: '/savings', label: 'Savings Goals', icon: 'piggy-bank', group: 'finance' },
-    { href: '/investments', label: 'Investments', icon: 'trending-up', group: 'insights' },
-    { href: '/reports', label: 'Reports', icon: 'bar-chart', group: 'insights' },
-    { href: '/forecast', label: 'Forecast', icon: 'trending-up', group: 'insights' },
-    { href: '/credit', label: 'Credit Score', icon: 'shield', group: 'insights' },
     { href: '/household', label: 'Household', icon: 'users', group: 'tools' },
-    { href: '/identity', label: 'Identity', icon: 'lock', group: 'tools' },
-    { href: '/smart-savings', label: 'Smart Savings', icon: 'zap', group: 'tools' },
-    { href: '/flagged', label: 'Flagged', icon: 'flag', group: 'tools' },
-    { href: '/discover', label: 'Discover', icon: 'sparkles', group: 'tools' },
-    { href: '/learn', label: 'Learn', icon: 'book', group: 'tools' },
-    { href: '/receipts', label: 'Receipts', icon: 'receipt', group: 'tools' },
-    { href: '/ask', label: 'Ask AI', icon: 'sparkles', group: 'tools' },
   ];
-  const navItems = allNavItems.filter((item) => isRouteAvailable(item.href));
 
   const groupLabels: Record<string, string> = {
     main: 'Overview',
     finance: 'Finance',
-    insights: 'Insights',
     tools: 'Tools',
   };
 
-  // Skip groups whose items are all hidden, so no empty heading shows.
-  const groups = (['main', 'finance', 'insights', 'tools'] as const).filter((group) =>
-    navItems.some((item) => item.group === group),
-  );
+  const groups = ['main', 'finance', 'tools'] as const;
 
   function isActive(href: string): boolean {
     const path = page.url.pathname;
@@ -262,21 +244,6 @@
                   <circle cx="12" cy="12" r="6"></circle>
                   <circle cx="12" cy="12" r="2"></circle>
                 </svg>
-              {:else if item.icon === 'inbox'}
-                <svg
-                  aria-hidden="true"
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
-                  />
-                </svg>
               {:else if item.icon === 'calendar'}
                 <svg
                   aria-hidden="true"
@@ -304,31 +271,6 @@
                   <path d="M3 11V9a4 4 0 014-4h14"></path>
                   <polyline points="7 23 3 19 7 15"></polyline>
                   <path d="M21 13v2a4 4 0 01-4 4H3"></path>
-                </svg>
-              {:else if item.icon === 'trending-up'}
-                <svg
-                  aria-hidden="true"
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
-                  <polyline points="17 6 23 6 23 12"></polyline>
-                </svg>
-              {:else if item.icon === 'bar-chart'}
-                <svg
-                  aria-hidden="true"
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <line x1="12" y1="20" x2="12" y2="10"></line>
-                  <line x1="18" y1="20" x2="18" y2="4"></line>
-                  <line x1="6" y1="20" x2="6" y2="16"></line>
                 </svg>
               {:else if item.icon === 'users'}
                 <svg
@@ -363,99 +305,6 @@
                     stroke-linecap="round"
                     stroke-linejoin="round"
                     d="M2 12h2m16 0h2M12 2v2m0 16v2"
-                  />
-                </svg>
-              {:else if item.icon === 'shield'}
-                <svg
-                  aria-hidden="true"
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
-                  />
-                </svg>
-              {:else if item.icon === 'lock'}
-                <svg
-                  aria-hidden="true"
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                  <path d="M7 11V7a5 5 0 0110 0v4"></path>
-                </svg>
-              {:else if item.icon === 'zap'}
-                <svg
-                  aria-hidden="true"
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  ><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg
-                >
-              {:else if item.icon === 'flag'}
-                <svg
-                  aria-hidden="true"
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
-
-                  <line x1="4" y1="22" x2="4" y2="15"></line>
-                </svg>
-              {:else if item.icon === 'sparkles'}
-                <svg
-                  aria-hidden="true"
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.455 2.456L21.75 6l-1.036.259a3.375 3.375 0 00-2.455 2.456z"
-                  />
-                </svg>
-              {:else if item.icon === 'book'}
-                <svg
-                  aria-hidden="true"
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path d="M4 19.5A2.5 2.5 0 016.5 17H20"></path>
-
-                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"></path>
-                </svg>
-              {:else if item.icon === 'receipt'}
-                <svg
-                  aria-hidden="true"
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"
                   />
                 </svg>
               {:else}
@@ -576,33 +425,27 @@
 
       <!-- Header right actions -->
       <div class="flex items-center gap-2">
-        <!-- Notifications placeholder -->
-        {#if isRouteAvailable('/settings/notifications')}
-          <a
-            href="/settings/notifications"
-            class="relative rounded-lg p-2 text-surface-400 hover:bg-surface-700/50 hover:text-white transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/70"
-            aria-label="Notification settings"
+        <!-- Notification settings -->
+        <a
+          href="/settings/notifications"
+          class="relative rounded-lg p-2 text-surface-400 hover:bg-surface-700/50 hover:text-white transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/70"
+          aria-label="Notification settings"
+        >
+          <svg
+            aria-hidden="true"
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
           >
-            <svg
-              aria-hidden="true"
-              class="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-              />
-            </svg>
-            <!-- Notification dot -->
-            <span
-              class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary-400 ring-2 ring-surface-800"
-            ></span>
-          </a>
-        {/if}
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+            />
+          </svg>
+        </a>
 
         <!-- User avatar in header -->
         <a

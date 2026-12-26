@@ -8,12 +8,10 @@ export const subscriptionPlans = pgTable('subscription_plans', {
   name: text('name').notNull(), // 'free', 'premium', 'family'
   stripePriceId: text('stripe_price_id'),
   stripeProductId: text('stripe_product_id'),
-  monthlyPrice: numeric('monthly_price', { precision: 19, scale: 4 })
-    .$type<number>()
+  monthlyPrice: numeric('monthly_price', { precision: 19, scale: 4, mode: 'number' })
     .notNull()
     .default(0),
-  yearlyPrice: numeric('yearly_price', { precision: 19, scale: 4 })
-    .$type<number>()
+  yearlyPrice: numeric('yearly_price', { precision: 19, scale: 4, mode: 'number' })
     .notNull()
     .default(0),
   features: text('features').notNull().default('[]'), // JSON array of feature strings
@@ -65,7 +63,7 @@ export const invoices = pgTable('invoices', {
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
   stripeInvoiceId: text('stripe_invoice_id').notNull().unique(),
-  amount: numeric('amount', { precision: 19, scale: 4 }).$type<number>().notNull(),
+  amount: numeric('amount', { precision: 19, scale: 4, mode: 'number' }).notNull(),
   currency: text('currency').notNull().default('usd'),
   status: text('status').notNull(), // 'paid', 'open', 'void', 'uncollectible', 'draft'
   description: text('description'),

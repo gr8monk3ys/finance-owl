@@ -200,7 +200,13 @@ describe('ScheduleRegistrar', () => {
     const registrar = build({
       queues,
       providers: [
-        handler(QUEUES.ALERTS, JOBS.BILL_REMINDER, JOBS.WEEKLY_DIGEST, JOBS.BUDGET_UTILIZATION),
+        handler(
+          QUEUES.ALERTS,
+          JOBS.BILL_REMINDER,
+          JOBS.WEEKLY_DIGEST,
+          JOBS.BUDGET_UTILIZATION,
+          JOBS.BUDGET_ROLLOVER,
+        ),
         handler(QUEUES.TRANSACTION_SYNC, JOBS.PERIODIC_TRANSACTION_SYNC),
         handler(QUEUES.SUBSCRIPTION_DETECT, JOBS.SUBSCRIPTION_DETECT),
       ],
@@ -209,7 +215,8 @@ describe('ScheduleRegistrar', () => {
     await registrar.onModuleInit();
 
     // Email schedules stay off unless SCHEDULED_EMAIL_JOBS_ENABLED says otherwise.
-    expect(queues[QUEUES.ALERTS].upsertJobScheduler).toHaveBeenCalledTimes(1);
+    const alerts = queues[QUEUES.ALERTS].upsertJobScheduler.mock.calls.map(([id]) => id);
+    expect(alerts).toEqual(['daily-budget-utilization', 'daily-budget-rollover']);
     expect(queues[QUEUES.TRANSACTION_SYNC].upsertJobScheduler).toHaveBeenCalledTimes(1);
     expect(queues[QUEUES.SUBSCRIPTION_DETECT].upsertJobScheduler).toHaveBeenCalledTimes(1);
     expect(queues[QUEUES.BACKUP].upsertJobScheduler).not.toHaveBeenCalled();

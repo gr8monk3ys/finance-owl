@@ -6,6 +6,7 @@ import { JOBS } from './schedules';
 import type { ScheduledJobHandler } from './scheduled-job-handler';
 import { BillReminderService } from './bill-reminder.service';
 import { WeeklyDigestService } from './weekly-digest.service';
+import { BudgetsService } from '../budgets/budgets.service';
 import { BudgetAlertCheckerService } from '../notifications/budget-alert-checker.service';
 
 /**
@@ -24,13 +25,19 @@ export class AlertsProcessor extends WorkerHost implements ScheduledJobHandler {
 
   readonly handles = {
     queue: QUEUES.ALERTS,
-    jobNames: [JOBS.BILL_REMINDER, JOBS.WEEKLY_DIGEST, JOBS.BUDGET_UTILIZATION],
+    jobNames: [
+      JOBS.BILL_REMINDER,
+      JOBS.WEEKLY_DIGEST,
+      JOBS.BUDGET_UTILIZATION,
+      JOBS.BUDGET_ROLLOVER,
+    ],
   } as const;
 
   constructor(
     private readonly billReminders: BillReminderService,
     private readonly weeklyDigest: WeeklyDigestService,
     private readonly budgetAlerts: BudgetAlertCheckerService,
+    private readonly budgets: BudgetsService,
   ) {
     super();
   }
@@ -45,6 +52,9 @@ export class AlertsProcessor extends WorkerHost implements ScheduledJobHandler {
         return;
       case JOBS.BUDGET_UTILIZATION:
         await this.budgetAlerts.checkBudgetUtilization();
+        return;
+      case JOBS.BUDGET_ROLLOVER:
+        await this.budgets.processAllRollovers();
         return;
       default:
         this.logger.warn(`Ignoring unknown job "${job.name}" on the ${QUEUES.ALERTS} queue`);

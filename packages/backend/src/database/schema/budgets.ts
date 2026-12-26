@@ -34,10 +34,10 @@ export const budgets = pgTable('budgets', {
   }),
   name: text('name'),
   budgetType: text('budget_type').notNull().default('category'), // 'category' | 'overall'
-  amount: numeric('amount', { precision: 19, scale: 4 }).$type<number>().notNull(),
+  amount: numeric('amount', { precision: 19, scale: 4, mode: 'number' }).notNull(),
   period: text('period').notNull(), // weekly, biweekly, monthly, quarterly, annual
   rollover: boolean('rollover').notNull().default(false),
-  rolloverCap: numeric('rollover_cap', { precision: 19, scale: 4 }).$type<number>(),
+  rolloverCap: numeric('rollover_cap', { precision: 19, scale: 4, mode: 'number' }),
   isActive: boolean('is_active').notNull().default(true),
   alertThresholds: text('alert_thresholds'), // JSON: [50, 75, 90, 100, 110]
   startDate: text('start_date'), // optional custom start date YYYY-MM-DD
@@ -54,13 +54,11 @@ export const budgetPeriods = pgTable('budget_periods', {
     .references(() => budgets.id, { onDelete: 'cascade' }),
   startDate: text('start_date').notNull(),
   endDate: text('end_date').notNull(),
-  budgetedAmount: numeric('budgeted_amount', { precision: 19, scale: 4 }).$type<number>().notNull(),
-  spentAmount: numeric('spent_amount', { precision: 19, scale: 4 })
-    .$type<number>()
+  budgetedAmount: numeric('budgeted_amount', { precision: 19, scale: 4, mode: 'number' }).notNull(),
+  spentAmount: numeric('spent_amount', { precision: 19, scale: 4, mode: 'number' })
     .notNull()
     .default(0),
-  rolloverAmount: numeric('rollover_amount', { precision: 19, scale: 4 })
-    .$type<number>()
+  rolloverAmount: numeric('rollover_amount', { precision: 19, scale: 4, mode: 'number' })
     .notNull()
     .default(0),
 });
@@ -76,7 +74,7 @@ export const budgetAlerts = pgTable('budget_alerts', {
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
   thresholdPercent: integer('threshold_percent').notNull(),
-  actualPercent: numeric('actual_percent', { precision: 7, scale: 2 }).$type<number>().notNull(),
+  actualPercent: numeric('actual_percent', { precision: 7, scale: 2, mode: 'number' }).notNull(),
   periodStart: text('period_start').notNull(),
   acknowledged: boolean('acknowledged').notNull().default(false),
   createdAt: timestamp('created_at').notNull().defaultNow(),
@@ -97,9 +95,11 @@ export const recurringTransactions = pgTable('recurring_transactions', {
   }),
   name: text('name').notNull(),
   merchantName: text('merchant_name'),
-  estimatedAmount: numeric('estimated_amount', { precision: 19, scale: 4 })
-    .$type<number>()
-    .notNull(),
+  estimatedAmount: numeric('estimated_amount', {
+    precision: 19,
+    scale: 4,
+    mode: 'number',
+  }).notNull(),
   frequency: text('frequency').notNull(), // weekly, biweekly, monthly, quarterly, annual
   nextExpectedDate: text('next_expected_date'),
   isActive: boolean('is_active').notNull().default(true),

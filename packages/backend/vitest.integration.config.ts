@@ -6,6 +6,8 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['src/**/*.integration.{test,spec}.ts'],
+    // Every file truncates the same test database.
+    fileParallelism: false,
   },
   resolve: {
     alias: {

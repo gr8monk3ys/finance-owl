@@ -1,7 +1,13 @@
 <script lang="ts">
   import Modal from './Modal.svelte';
   import Button from './Button.svelte';
-  import { PLANS, formatPlanPrice, getPlanDefinition, type PlanTier } from '@finance-owl/shared';
+  import {
+    PLANS,
+    formatPlanPrice,
+    getPlanDefinition,
+    getPlanHighlights,
+    type PlanTier,
+  } from '@finance-owl/shared';
 
   interface Props {
     open: boolean;
@@ -64,7 +70,7 @@
     <div>
       <h3 class="text-sm font-semibold text-white">{plan.displayName} Plan - {price}</h3>
       <ul class="mt-3 space-y-2">
-        {#each plan.features as highlight}
+        {#each getPlanHighlights(plan.name) as highlight}
           <li class="flex items-center gap-2 text-sm text-surface-300">
             <svg
               aria-hidden="true"

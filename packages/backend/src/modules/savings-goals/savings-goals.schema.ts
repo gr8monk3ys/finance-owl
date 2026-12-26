@@ -9,9 +9,8 @@ export const savingsGoals = pgTable('savings_goals', {
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
-  targetAmount: numeric('target_amount', { precision: 19, scale: 4 }).$type<number>().notNull(),
-  currentAmount: numeric('current_amount', { precision: 19, scale: 4 })
-    .$type<number>()
+  targetAmount: numeric('target_amount', { precision: 19, scale: 4, mode: 'number' }).notNull(),
+  currentAmount: numeric('current_amount', { precision: 19, scale: 4, mode: 'number' })
     .notNull()
     .default(0),
   deadline: text('deadline'),
@@ -30,7 +29,7 @@ export const savingsContributions = pgTable('savings_contributions', {
   goalId: text('goal_id')
     .notNull()
     .references(() => savingsGoals.id, { onDelete: 'cascade' }),
-  amount: numeric('amount', { precision: 19, scale: 4 }).$type<number>().notNull(),
+  amount: numeric('amount', { precision: 19, scale: 4, mode: 'number' }).notNull(),
   note: text('note'),
   date: text('date').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),

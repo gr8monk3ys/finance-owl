@@ -14,3 +14,4 @@ export * from '../../modules/notifications/notification-preferences.schema';
 export * from '../../modules/import/import.schema';
 export * from '../../modules/support/support.schema';
 export * from '../../modules/email/email-queue.schema';
+export * from '../../modules/account-deletion/account-deletion.schema';

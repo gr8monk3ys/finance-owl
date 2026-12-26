@@ -3,7 +3,13 @@
   import { enhance } from '$app/forms';
   import type { ActionData, PageData } from './$types';
   import { Button, Card, Badge } from '#lib/components/ui/index.ts';
-  import { getAllPlans, formatCurrency, formatDateLong, type PlanTier } from '@finance-owl/shared';
+  import {
+    getAllPlans,
+    getPlanHighlights,
+    formatCurrency,
+    formatDateLong,
+    type PlanTier,
+  } from '@finance-owl/shared';
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -36,7 +42,7 @@
     description: plan.description,
     monthlyPrice: plan.monthlyPrice,
     yearlyPrice: plan.yearlyPrice,
-    features: plan.features,
+    features: getPlanHighlights(plan.name),
     ...PRESENTATION[plan.name],
   }));
 
@@ -256,13 +262,7 @@
     {#if data.features?.limits}
       <div class="mt-4 border-t border-surface-700 pt-4">
         <h3 class="text-sm font-medium text-surface-300">Your Usage & Limits</h3>
-        <div class="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <div class="rounded-lg bg-surface-900 p-3">
-            <p class="text-xs text-surface-400">AI Chat / Day</p>
-            <p class="mt-1 text-sm font-medium text-white">
-              {formatLimit(data.features.limits.ai_chat_daily)}
-            </p>
-          </div>
+        <div class="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-3">
           <div class="rounded-lg bg-surface-900 p-3">
             <p class="text-xs text-surface-400">Linked Accounts</p>
             <p class="mt-1 text-sm font-medium text-white">
@@ -495,7 +495,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-surface-700/50">
-          {#each [{ feature: 'Linked Bank Accounts', free: '2', pro: 'Unlimited', premium: 'Unlimited' }, { feature: 'AI Chat Messages', free: '5 / day', pro: 'Unlimited', premium: 'Unlimited' }, { feature: 'Transaction History', free: '3 months', pro: 'Unlimited', premium: 'Unlimited' }, { feature: 'Subscription Tracking', free: false, pro: true, premium: true }, { feature: 'Bill Negotiation', free: false, pro: true, premium: true }, { feature: 'Smart Savings', free: false, pro: true, premium: true }, { feature: 'Investment Tracking', free: false, pro: true, premium: true }, { feature: 'Advanced Reports', free: false, pro: true, premium: true }, { feature: 'CSV Export', free: false, pro: true, premium: true }, { feature: 'Custom Categories', free: false, pro: true, premium: true }, { feature: 'Household Sharing', free: false, pro: false, premium: 'Up to 10' }, { feature: 'Family Budgets & Goals', free: false, pro: false, premium: true }, { feature: 'Advisor Sharing', free: false, pro: false, premium: true }, { feature: 'API Access', free: false, pro: false, premium: true }, { feature: 'Priority Support', free: false, pro: true, premium: true }, { feature: 'Dedicated Support', free: false, pro: false, premium: true }] as row}
+          {#each [{ feature: 'Linked Bank Accounts', free: '2', pro: 'Unlimited', premium: 'Unlimited' }, { feature: 'Transaction History', free: '3 months', pro: 'Unlimited', premium: 'Unlimited' }, { feature: 'Subscription Tracking', free: false, pro: true, premium: true }, { feature: 'Custom Categories', free: false, pro: true, premium: true }, { feature: 'Household Sharing', free: false, pro: false, premium: 'Up to 10' }, { feature: 'Priority Support', free: false, pro: true, premium: true }, { feature: 'Dedicated Support', free: false, pro: false, premium: true }] as row}
             <tr>
               <td class="py-3 pr-4 text-surface-300">{row.feature}</td>
               {#each ['free', 'pro', 'premium'] as tier}

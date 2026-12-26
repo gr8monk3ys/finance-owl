@@ -12,7 +12,7 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL ?? DEFAULT_API_URL;
 
 type Primitive = string | number | boolean;
 type QueryValue = Primitive | Primitive[] | null | undefined;
-type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 interface ResponseShape<T> {
   data: T;
@@ -266,6 +266,14 @@ const client = {
     options?: Omit<RequestOptions<TBody>, 'data'>,
   ) {
     return request<T, TBody>('POST', path, { ...options, data });
+  },
+
+  put<T, TBody = unknown>(
+    path: string,
+    data?: TBody,
+    options?: Omit<RequestOptions<TBody>, 'data'>,
+  ) {
+    return request<T, TBody>('PUT', path, { ...options, data });
   },
 
   patch<T, TBody = unknown>(

@@ -6,14 +6,22 @@ import {
   ConflictException,
   Logger,
 } from '@nestjs/common';
-import { eq, and, gte, lte, sql, desc, inArray, isNull, or } from 'drizzle-orm';
+import { eq, and, gte, lte, sql, inArray, isNull, or } from 'drizzle-orm';
 import { DATABASE_TOKEN, type DrizzleDB } from '../../database/database.module';
 import { CacheService } from '../../common/cache/cache.service';
-import { z } from 'zod';
 import * as schema from '../../database/schema';
 import { firstRow } from '../../common/db/first-row';
+import {
+  DEFAULT_ALERT_THRESHOLDS,
+  type BudgetRow,
+  type BudgetSummary,
+  type BudgetWithSpent,
+  computeBudgetProgress,
+  computeRollover,
+  summarizeBudgets,
+} from './budget-progress';
 
-const alertThresholdsSchema = z.array(z.number());
+export type { BudgetSummary, BudgetWithSpent } from './budget-progress';
 
 // ── Constants ───────────────────────────────────────────────────────
 
@@ -23,48 +31,7 @@ type BudgetPeriod = (typeof VALID_PERIODS)[number];
 const VALID_BUDGET_TYPES = ['category', 'overall'] as const;
 type BudgetType = (typeof VALID_BUDGET_TYPES)[number];
 
-const DEFAULT_ALERT_THRESHOLDS = [50, 75, 90, 100, 110];
-
 // ── Interfaces ──────────────────────────────────────────────────────
-
-export interface BudgetWithSpent {
-  id: string;
-  name: string | null;
-  budgetType: string;
-  categoryId: string | null;
-  categoryName: string | null;
-  categoryColor: string | null;
-  categoryIcon: string | null;
-  householdId: string | null;
-  amount: number;
-  period: string;
-  rollover: boolean;
-  rolloverCap: number | null;
-  isActive: boolean;
-  alertThresholds: number[];
-  spent: number;
-  remaining: number;
-  percentUsed: number;
-  rolloverAmount: number;
-  effectiveBudget: number;
-  periodStart: string;
-  periodEnd: string;
-  daysRemaining: number;
-  projectedSpend: number;
-  onTrack: boolean;
-}
-
-export interface BudgetSummary {
-  totalBudgeted: number;
-  totalSpent: number;
-  totalRemaining: number;
-  percentUsed: number;
-  budgetCount: number;
-  overBudgetCount: number;
-  onTrackCount: number;
-  projectedTotalSpend: number;
-  projectedSurplusOrDeficit: number;
-}
 
 export interface BudgetAlert {
   budgetId: string;
@@ -290,14 +257,8 @@ export class BudgetsService {
     const results: BudgetWithSpent[] = [];
 
     for (const budget of budgets) {
-      const normalizedPeriod = this.normalizePeriod(budget.period);
-      const amount = this.toNumber(budget.amount);
-      const rolloverCap = budget.rolloverCap === null ? null : this.toNumber(budget.rolloverCap);
-      const { start, end } = this.getPeriodDates(
-        normalizedPeriod,
-        now,
-        budget.startDate ?? undefined,
-      );
+      const row = this.toBudgetRow(budget);
+      const { start, end } = this.getPeriodDates(row.period, now, budget.startDate ?? undefined);
 
       let spent: number;
       if (budget.budgetType === 'overall') {
@@ -308,68 +269,7 @@ export class BudgetsService {
 
       const rolloverAmount = budget.rollover ? await this.getRolloverAmount(budget.id, start) : 0;
 
-      const effectiveBudget = amount + rolloverAmount;
-      const remaining = effectiveBudget - spent;
-      const percentUsed = effectiveBudget > 0 ? (spent / effectiveBudget) * 100 : 0;
-
-      // Calculate days remaining and projection
-      const startDate = new Date(start);
-      const endDate = new Date(end);
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const totalDays = Math.max(
-        1,
-        Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1,
-      );
-      const daysElapsed = Math.max(
-        1,
-        Math.ceil((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1,
-      );
-      const daysRemaining = Math.max(
-        0,
-        Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)),
-      );
-
-      const dailyRate = spent / daysElapsed;
-      const projectedSpend = dailyRate * totalDays;
-      const onTrack = projectedSpend <= effectiveBudget;
-
-      let thresholds: number[];
-      try {
-        thresholds = budget.alertThresholds
-          ? alertThresholdsSchema.parse(JSON.parse(budget.alertThresholds))
-          : DEFAULT_ALERT_THRESHOLDS;
-      } catch {
-        thresholds = DEFAULT_ALERT_THRESHOLDS;
-      }
-
-      results.push({
-        id: budget.id,
-        name:
-          budget.name ??
-          (budget.budgetType === 'overall' ? 'Overall Spending' : budget.categoryName),
-        budgetType: budget.budgetType,
-        categoryId: budget.categoryId,
-        categoryName: budget.categoryName,
-        categoryColor: budget.categoryColor,
-        categoryIcon: budget.categoryIcon,
-        householdId: budget.householdId,
-        amount,
-        period: normalizedPeriod,
-        rollover: budget.rollover,
-        rolloverCap,
-        isActive: budget.isActive,
-        alertThresholds: thresholds,
-        spent,
-        remaining,
-        percentUsed: Math.round(percentUsed * 100) / 100,
-        rolloverAmount,
-        effectiveBudget,
-        periodStart: start,
-        periodEnd: end,
-        daysRemaining,
-        projectedSpend: Math.round(projectedSpend * 100) / 100,
-        onTrack,
-      });
+      results.push(computeBudgetProgress(row, { start, end }, spent, rolloverAmount, now));
     }
 
     return results;
@@ -378,26 +278,7 @@ export class BudgetsService {
   // ── Summary ───────────────────────────────────────────────────────
 
   async getSummary(userId: string): Promise<BudgetSummary> {
-    const budgets = await this.findAll(userId);
-
-    const totalBudgeted = budgets.reduce((s, b) => s + b.effectiveBudget, 0);
-    const totalSpent = budgets.reduce((s, b) => s + b.spent, 0);
-    const totalRemaining = totalBudgeted - totalSpent;
-    const overBudgetCount = budgets.filter((b) => b.spent > b.effectiveBudget).length;
-    const onTrackCount = budgets.filter((b) => b.onTrack).length;
-    const projectedTotalSpend = budgets.reduce((s, b) => s + b.projectedSpend, 0);
-
-    return {
-      totalBudgeted,
-      totalSpent,
-      totalRemaining,
-      percentUsed: totalBudgeted > 0 ? Math.round((totalSpent / totalBudgeted) * 10000) / 100 : 0,
-      budgetCount: budgets.length,
-      overBudgetCount,
-      onTrackCount,
-      projectedTotalSpend: Math.round(projectedTotalSpend * 100) / 100,
-      projectedSurplusOrDeficit: Math.round((totalBudgeted - projectedTotalSpend) * 100) / 100,
-    };
+    return summarizeBudgets(await this.findAll(userId));
   }
 
   // ── Progressive Alerts ────────────────────────────────────────────
@@ -452,6 +333,24 @@ export class BudgetsService {
 
   // ── Rollover Processing ───────────────────────────────────────────
 
+  /** Carries last period's result into this one for every user with a rollover budget. */
+  async processAllRollovers(): Promise<number> {
+    const owners = await this.db
+      .selectDistinct({ userId: schema.budgets.userId })
+      .from(schema.budgets)
+      .where(and(eq(schema.budgets.rollover, true), eq(schema.budgets.isActive, true)));
+
+    let processed = 0;
+    for (const { userId } of owners) {
+      try {
+        processed += (await this.processRollovers(userId)).length;
+      } catch (error) {
+        this.logger.error(`Budget rollover failed for user ${userId}: ${error}`);
+      }
+    }
+    return processed;
+  }
+
   async processRollovers(userId: string) {
     const budgets = await this.db
       .select()
@@ -468,11 +367,12 @@ export class BudgetsService {
     const now = new Date();
 
     for (const budget of budgets) {
-      const normalizedPeriod = this.normalizePeriod(budget.period);
-      const amount = this.toNumber(budget.amount);
-      const rolloverCap = budget.rolloverCap === null ? null : this.toNumber(budget.rolloverCap);
-      const { start: prevStart, end: prevEnd } = this.getPreviousPeriodDates(normalizedPeriod, now);
-      const { start: currStart, end: currEnd } = this.getPeriodDates(normalizedPeriod, now);
+      const { period, amount, rolloverCap } = this.toBudgetRow(budget);
+      const { start: prevStart, end: prevEnd } = this.getPreviousPeriodDates(period, now);
+      const { start: currStart, end: currEnd } = this.getPeriodDates(period, now);
+
+      // A budget that did not exist last period has no surplus from it.
+      if (budget.createdAt >= new Date(currStart)) continue;
 
       let spent: number;
       if (budget.budgetType === 'overall') {
@@ -483,17 +383,7 @@ export class BudgetsService {
         continue;
       }
 
-      let rollover = amount - spent;
-
-      // Apply cap if set
-      if (rolloverCap !== null && rollover > rolloverCap) {
-        rollover = rolloverCap;
-      }
-
-      // Prevent negative rollover from exceeding budget amount
-      if (rollover < -amount) {
-        rollover = -amount;
-      }
+      const rollover = computeRollover(amount, spent, rolloverCap);
 
       // Upsert budget period record
       const existing = await this.db
@@ -511,10 +401,7 @@ export class BudgetsService {
       if (existingPeriod) {
         await this.db
           .update(schema.budgetPeriods)
-          .set({
-            rolloverAmount: rollover,
-            spentAmount: spent,
-          })
+          .set({ rolloverAmount: rollover })
           .where(eq(schema.budgetPeriods.id, existingPeriod.id));
       } else {
         await this.db.insert(schema.budgetPeriods).values({
@@ -580,14 +467,8 @@ export class BudgetsService {
     const results: BudgetWithSpent[] = [];
 
     for (const budget of budgets) {
-      const normalizedPeriod = this.normalizePeriod(budget.period);
-      const amount = this.toNumber(budget.amount);
-      const rolloverCap = budget.rolloverCap === null ? null : this.toNumber(budget.rolloverCap);
-      const { start, end } = this.getPeriodDates(
-        normalizedPeriod,
-        now,
-        budget.startDate ?? undefined,
-      );
+      const row = this.toBudgetRow(budget);
+      const { start, end } = this.getPeriodDates(row.period, now, budget.startDate ?? undefined);
 
       // Aggregate spending from all household members
       let totalSpent = 0;
@@ -601,62 +482,7 @@ export class BudgetsService {
 
       const rolloverAmount = budget.rollover ? await this.getRolloverAmount(budget.id, start) : 0;
 
-      const effectiveBudget = amount + rolloverAmount;
-      const remaining = effectiveBudget - totalSpent;
-      const percentUsed = effectiveBudget > 0 ? (totalSpent / effectiveBudget) * 100 : 0;
-
-      const startDate = new Date(start);
-      const endDate = new Date(end);
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const totalDays = Math.max(
-        1,
-        Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1,
-      );
-      const daysElapsed = Math.max(
-        1,
-        Math.ceil((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1,
-      );
-      const daysRemaining = Math.max(
-        0,
-        Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)),
-      );
-      const projectedSpend = (totalSpent / daysElapsed) * totalDays;
-
-      let thresholds: number[];
-      try {
-        thresholds = budget.alertThresholds
-          ? alertThresholdsSchema.parse(JSON.parse(budget.alertThresholds))
-          : DEFAULT_ALERT_THRESHOLDS;
-      } catch {
-        thresholds = DEFAULT_ALERT_THRESHOLDS;
-      }
-
-      results.push({
-        id: budget.id,
-        name: budget.name ?? budget.categoryName,
-        budgetType: budget.budgetType,
-        categoryId: budget.categoryId,
-        categoryName: budget.categoryName,
-        categoryColor: budget.categoryColor,
-        categoryIcon: budget.categoryIcon,
-        householdId: budget.householdId,
-        amount,
-        period: normalizedPeriod,
-        rollover: budget.rollover,
-        rolloverCap,
-        isActive: budget.isActive,
-        alertThresholds: thresholds,
-        spent: totalSpent,
-        remaining,
-        percentUsed: Math.round(percentUsed * 100) / 100,
-        rolloverAmount,
-        effectiveBudget,
-        periodStart: start,
-        periodEnd: end,
-        daysRemaining,
-        projectedSpend: Math.round(projectedSpend * 100) / 100,
-        onTrack: projectedSpend <= effectiveBudget,
-      });
+      results.push(computeBudgetProgress(row, { start, end }, totalSpent, rolloverAmount, now));
     }
 
     return results;
@@ -773,19 +599,24 @@ export class BudgetsService {
       .where(
         and(
           eq(schema.budgetPeriods.budgetId, budgetId),
-          sql`${schema.budgetPeriods.startDate} < ${currentPeriodStart}`,
+          eq(schema.budgetPeriods.startDate, currentPeriodStart),
         ),
       )
-      .orderBy(desc(schema.budgetPeriods.startDate))
       .limit(1);
 
     return Number(period?.rolloverAmount) || 0;
   }
 
-  private toNumber(value: number | string | null | undefined): number {
-    if (typeof value === 'number') return value;
-    if (typeof value === 'string') return Number(value);
-    return 0;
+  /** A stored budget with its money as numbers and the legacy `yearly` period renamed. */
+  private toBudgetRow<T extends Pick<BudgetRow, 'amount' | 'rolloverCap' | 'period'>>(
+    budget: T,
+  ): T {
+    return {
+      ...budget,
+      amount: Number(budget.amount),
+      rolloverCap: budget.rolloverCap === null ? null : Number(budget.rolloverCap),
+      period: this.normalizePeriod(budget.period),
+    };
   }
 
   // ── Private: Period date calculations ─────────────────────────────

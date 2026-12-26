@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigService } from '@nestjs/config';
 import { DiscoveryModule } from '@nestjs/core';
+import { BudgetsModule } from '../budgets/budgets.module';
 import { EmailModule } from '../email/email.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { QUEUES } from './queues';
@@ -24,6 +25,7 @@ export { QUEUES, type QueueName } from './queues';
 @Module({
   imports: [
     DiscoveryModule,
+    BudgetsModule,
     EmailModule,
     NotificationsModule,
     BullModule.forRootAsync({

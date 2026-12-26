@@ -1,11 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { actions, load } from './+page.server';
 
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
+function mockApi(body: unknown, status = 200) {
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' },
+    }),
+  );
+  global.fetch = fetchMock as typeof fetch;
+  return fetchMock;
+}
+
+function event(fields: Record<string, string> = {}) {
+  const formData = new FormData();
+  for (const [key, value] of Object.entries(fields)) formData.set(key, value);
+  return {
+    request: { formData: async () => formData } as Request,
+    locals: { accessToken: 'access-token' },
+  } as never;
 }
 
 describe('privacy page server', () => {
@@ -15,32 +28,45 @@ describe('privacy page server', () => {
     global.fetch = originalFetch;
   });
 
-  it('renders an empty dashboard when the privacy endpoint is missing', async () => {
-    global.fetch = vi
-      .fn()
-      .mockResolvedValue(jsonResponse({ message: 'Not Found' }, 404)) as typeof fetch;
+  it('shows a pending deletion request and when it is scheduled', async () => {
+    const deletion = {
+      status: 'pending_deletion',
+      scheduledAt: '2026-03-31T12:00:00.000Z',
+      requestedAt: '2026-03-17T12:00:00.000Z',
+      daysRemaining: 14,
+    };
+    const fetchMock = mockApi(deletion);
 
-    const data = await load({ locals: { accessToken: 'access-token' } } as never);
+    expect(await load(event())).toEqual({ deletion });
+    expect(fetchMock.mock.calls[0]?.[0]).toMatch(/\/api\/account\/delete\/status$/);
+  });
 
-    expect(data).toEqual({ dashboard: { consents: [], exports: [], deletions: [] } });
+  it('still renders when the status request fails', async () => {
+    mockApi({ message: 'Bad Request' }, 400);
+
+    expect(await load(event())).toEqual({ deletion: null });
   });
 
   it('requests account deletion through the live account-deletion route', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ status: 'pending' }));
-    global.fetch = fetchMock as typeof fetch;
+    const fetchMock = mockApi({ status: 'pending' });
 
-    const formData = new FormData();
-    formData.set('reason', 'Moving to another app');
-
-    const result = await actions.requestDeletion({
-      request: { formData: async () => formData } as Request,
-      locals: { accessToken: 'access-token' },
-    } as never);
+    const result = await actions.requestDeletion(event({ reason: 'Moving to another app' }));
 
     expect(result).toEqual({ success: true, message: 'Deletion request submitted' });
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(url).toMatch(/\/api\/account\/delete$/);
     expect(init.method).toBe('POST');
     expect(JSON.parse(init.body)).toEqual({ reason: 'Moving to another app' });
+  });
+
+  it('cancels a pending deletion, as the confirmation email promises', async () => {
+    const fetchMock = mockApi({ status: 'cancelled' });
+
+    const result = await actions.cancelDeletion(event());
+
+    expect(result).toEqual({ success: true, message: 'Deletion request cancelled' });
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toMatch(/\/api\/account\/delete\/cancel$/);
+    expect(init.method).toBe('POST');
   });
 });

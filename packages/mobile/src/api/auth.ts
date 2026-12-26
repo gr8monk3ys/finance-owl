@@ -1,5 +1,5 @@
 import client, { setTokens, clearTokens, getRefreshToken } from './client';
-import type { AuthTokens, LoginRequest, RegisterRequest, User } from '../types';
+import type { AuthTokens, LoginRequest, RegisterRequest, Session, User } from '../types';
 
 /**
  * Register a new user account.
@@ -50,4 +50,28 @@ export async function logout(): Promise<void> {
   } finally {
     await clearTokens();
   }
+}
+
+/**
+ * List the sessions that are signed in to this account.
+ */
+export async function listSessions(): Promise<Session[]> {
+  const { data } = await client.get<Session[]>('/auth/sessions');
+  return data;
+}
+
+/**
+ * Change the account password. The backend signs out every session, this one included, and
+ * answers with new tokens for this device.
+ *
+ * A 401 here means the current password is wrong, not that the session expired, so it must not
+ * go through the refresh-and-sign-out handling.
+ */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const { data } = await client.post<AuthTokens>(
+    '/auth/change-password',
+    { currentPassword, newPassword },
+    { retryOnUnauthorized: false },
+  );
+  await setTokens(data.accessToken, data.refreshToken);
 }

@@ -110,7 +110,7 @@ export class AccountDeletionService {
       `<h2>Account Deletion Requested</h2>
       <p>We've received your request to delete your FinanceOwl account.</p>
       <p>Your account and all associated data will be permanently deleted on <strong>${new Date(scheduledAt).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</strong>.</p>
-      <p>During the 14-day grace period, you can cancel this request at any time from your <a href="${this.configService.get<string>('FRONTEND_URL', 'http://localhost:3000')}/settings/data">Settings > Data page</a>.</p>
+      <p>During the 14-day grace period, you can cancel this request at any time from your <a href="${this.configService.get<string>('FRONTEND_URL', 'http://localhost:3000')}/settings/privacy">Settings &gt; Data &amp; Privacy page</a>.</p>
       <h3>What will be deleted:</h3>
       <ul>
         <li>Your user profile and login credentials</li>
@@ -121,7 +121,7 @@ export class AccountDeletionService {
         <li>Subscription and billing information</li>
       </ul>
       <p>If you did not request this, please log in and cancel the deletion immediately, then change your password.</p>`,
-      `Account Deletion Requested\n\nYour FinanceOwl account will be permanently deleted on ${new Date(scheduledAt).toLocaleDateString()}.\n\nYou can cancel this request within 14 days from Settings > Data.`,
+      `Account Deletion Requested\n\nYour FinanceOwl account will be permanently deleted on ${new Date(scheduledAt).toLocaleDateString()}.\n\nYou can cancel this request within 14 days from Settings > Data & Privacy.`,
     );
 
     this.logger.log(`Account deletion requested for user ${userId}, scheduled for ${scheduledAt}`);

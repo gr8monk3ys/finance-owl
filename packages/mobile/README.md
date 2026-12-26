@@ -4,18 +4,18 @@ Native iOS and Android app built with Expo and `expo-router`.
 
 ## Setup
 
-1. Install dependencies from the monorepo root: `pnpm install`
+1. Install dependencies from the monorepo root: `bun install`
 2. Copy `packages/mobile/.env.example` to `.env` and set `EXPO_PUBLIC_API_URL`
-3. Start the app: `pnpm --filter @finance-owl/mobile start`
-4. Run on a simulator or emulator with `pnpm --filter @finance-owl/mobile ios` or `pnpm --filter @finance-owl/mobile android`
+3. Start the app: `bun run --filter @finance-owl/mobile start`
+4. Run on a simulator or emulator with `bun run --filter @finance-owl/mobile ios` or `bun run --filter @finance-owl/mobile android`
 
 ## Release Checks
 
-- Run the repo-wide launch audit: `pnpm launch:check`
-- Validate the project config: `pnpm --filter @finance-owl/mobile run check:expo`
-- Create native projects when needed: `pnpm --filter @finance-owl/mobile prebuild`
-- Export a production bundle for iOS: `pnpm --filter @finance-owl/mobile export:ios`
-- Export a production bundle for Android: `pnpm --filter @finance-owl/mobile export:android`
+- Run the repo-wide launch audit: `bun run launch:check`
+- Validate the project config: `bun run --filter @finance-owl/mobile check:expo`
+- Create native projects when needed: `bun run --filter @finance-owl/mobile prebuild`
+- Export a production bundle for iOS: `bun run --filter @finance-owl/mobile export:ios`
+- Export a production bundle for Android: `bun run --filter @finance-owl/mobile export:android`
 
 ## Notes
 
