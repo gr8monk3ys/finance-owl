@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { PageData } from './$types';
   import { Card } from '#lib/components/ui/index.ts';
-  import { isRouteAvailable } from '#lib/config/features.ts';
 
   let { data }: { data: PageData } = $props();
 
@@ -13,7 +12,7 @@
     iconColor: string;
   }
 
-  const allSettingsLinks: SettingsLink[] = [
+  const settingsLinks: SettingsLink[] = [
     {
       title: 'Security',
       description: 'Passkeys, two-factor authentication, password, and sessions',
@@ -44,13 +43,12 @@
     },
     {
       title: 'Data & Privacy',
-      description: 'Export data, delete account, and manage privacy settings',
-      href: '/settings/data',
+      description: 'Delete your account, or cancel a deletion request',
+      href: '/settings/privacy',
       icon: 'download',
       iconColor: 'text-cyan-400 bg-cyan-600/20',
     },
   ];
-  const settingsLinks = allSettingsLinks.filter((link) => isRouteAvailable(link.href));
 </script>
 
 <svelte:head>
@@ -229,7 +227,7 @@
       </a>
 
       <a
-        href="/settings/data"
+        href="/settings/privacy"
         class="flex items-center justify-between px-6 py-4 transition hover:bg-surface-700/50"
       >
         <div class="flex items-center gap-3">
@@ -248,8 +246,8 @@
             />
           </svg>
           <div>
-            <p class="text-sm font-medium text-white">Data Export & Deletion</p>
-            <p class="text-xs text-surface-400">Download or Delete Your Financial Data</p>
+            <p class="text-sm font-medium text-white">Delete Account</p>
+            <p class="text-xs text-surface-400">Permanently Delete Your Account and Data</p>
           </div>
         </div>
         <svg

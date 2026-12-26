@@ -1,143 +1,75 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actions, load } from './+page.server';
+import { load } from './+page.server';
 
-function createFormRequest(values: Record<string, string>) {
-  const formData = new FormData();
-  for (const [key, value] of Object.entries(values)) {
-    formData.set(key, value);
-  }
-
-  return {
-    formData: async () => formData,
-  } as Request;
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
 }
+
+const loadDashboard = () => load({ locals: { accessToken: 'access-token' } } as never) as any;
 
 describe('dashboard page server', () => {
   const originalFetch = global.fetch;
 
   beforeEach(() => {
-    vi.restoreAllMocks();
+    vi.useFakeTimers({ now: new Date('2026-03-17T12:00:00Z'), toFake: ['Date'] });
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     global.fetch = originalFetch;
   });
 
-  it('loads dashboard dependencies and preserves optional fallbacks', async () => {
-    const mockApi = vi
-      .spyOn(global, 'fetch')
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            currentMonthSpending: 1200,
-            lastMonthSpending: 980,
-            spendingChange: 22.4,
-            categoryBreakdown: [],
-            topMerchants: [],
-            recentTransactions: [],
-          }),
-          { status: 200, headers: { 'content-type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({ assets: 5000, liabilities: 1200, netWorth: 3800, accountCount: 3 }),
-          { status: 200, headers: { 'content-type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify([]), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify([]), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        }),
-      )
-      .mockResolvedValueOnce(new Response('no summary', { status: 500 }))
-      .mockResolvedValueOnce(new Response('no budgets', { status: 500 }))
-      .mockResolvedValueOnce(new Response('no bills', { status: 500 }))
-      .mockResolvedValueOnce(new Response('no goals', { status: 500 }))
-      .mockResolvedValueOnce(new Response('no accounts', { status: 500 }))
-      .mockResolvedValueOnce(new Response('no credit', { status: 500 }))
-      .mockResolvedValueOnce(new Response('no layout', { status: 500 }))
-      .mockResolvedValueOnce(new Response('no safe-to-spend', { status: 500 }))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ data: [{ id: 'txn_1', name: 'Coffee', amount: 4.5 }] }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        }),
-      );
+  it('loads each card from its live route', async () => {
+    const month = '/transactions?startDate=2026-03-01&endDate=2026-03-17&minAmount=0&limit=100';
+    const netWorth = { assets: 5000, liabilities: 1200, netWorth: 3800, accountCount: 3 };
+    const byPath: Record<string, unknown> = {
+      '/accounts/net-worth': netWorth,
+      '/budgets/summary': { totalRemaining: 250 },
+      '/budgets': [{ id: 'b1' }],
+      '/subscriptions/upcoming?days=30': [{ name: 'Rent' }],
+      '/savings-goals': [{ id: 'g1' }],
+      '/accounts': [{ id: 'a1' }],
+      '/transactions?limit=7': { data: [{ id: 't1' }], meta: { totalPages: 1 } },
+      [`${month}&page=1`]: { data: [{ amount: 100 }, { amount: 20.5 }], meta: { totalPages: 2 } },
+      [`${month}&page=2`]: { data: [{ amount: 4.5 }], meta: { totalPages: 2 } },
+    };
+    global.fetch = vi.fn(async (url: string) => {
+      const body = byPath[url.split('/api')[1] ?? ''];
+      return body ? jsonResponse(body) : jsonResponse({ message: 'Not Found' }, 404);
+    }) as unknown as typeof fetch;
 
-    const data = (await load({
-      locals: { accessToken: 'access-token' },
-    } as never)) as any;
-
-    expect(data.dashboard.currentMonthSpending).toBe(1200);
-    expect(data.netWorth.netWorth).toBe(3800);
-    expect(data.budgetSummary).toBeNull();
-    expect(data.budgets).toEqual([]);
-    expect(data.widgetLayout).toBeNull();
-    expect(data.recentTransactions).toEqual([{ id: 'txn_1', name: 'Coffee', amount: 4.5 }]);
-    expect(String(mockApi.mock.calls[12]?.[0])).toMatch(/\/api\/transactions\?limit=7$/);
-    expect(mockApi).toHaveBeenCalledTimes(21);
+    expect(await loadDashboard()).toEqual({
+      netWorth,
+      budgetSummary: { totalRemaining: 250 },
+      budgets: [{ id: 'b1' }],
+      upcomingBills: [{ name: 'Rent' }],
+      savingsGoals: [{ id: 'g1' }],
+      accounts: [{ id: 'a1' }],
+      recentTransactions: [{ id: 't1' }],
+      monthSpending: 125,
+    });
+    expect(global.fetch).toHaveBeenCalledTimes(Object.keys(byPath).length);
   });
 
-  it('returns the empty dashboard shell when core requests fail', async () => {
-    global.fetch = vi.fn().mockRejectedValue(new Error('dashboard offline')) as typeof fetch;
+  it('keeps the other cards when one request fails', async () => {
+    global.fetch = vi.fn(async (url: string) =>
+      url.endsWith('/accounts')
+        ? jsonResponse([{ id: 'a1' }])
+        : jsonResponse({ message: 'Bad Request' }, 400),
+    ) as unknown as typeof fetch;
 
-    const data = (await load({
-      locals: { accessToken: 'access-token' },
-    } as never)) as any;
-
-    expect(data.dashboard.recentTransactions).toEqual([]);
-    expect(data.recentTransactions).toEqual([]);
-    expect(data.netWorth).toEqual({ assets: 0, liabilities: 0, netWorth: 0, accountCount: 0 });
-    expect(data.budgets).toEqual([]);
-    expect(data.safeToSpend).toBeNull();
-  });
-
-  it('rejects invalid layout payloads before calling the API', async () => {
-    const result = await actions.saveLayout({
-      request: createFormRequest({ widgets: '' }),
-      locals: { accessToken: 'access-token' },
-    } as never);
-
-    expect(result).toEqual({ success: false, error: 'Invalid layout data' });
-  });
-
-  it('saves and resets widget layouts through the API', async () => {
-    global.fetch = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ ok: true }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ widgets: [{ id: 'net-worth', visible: true }] }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        }),
-      ) as typeof fetch;
-
-    const saveResult = await actions.saveLayout({
-      request: createFormRequest({ widgets: JSON.stringify([{ id: 'net-worth', visible: true }]) }),
-      locals: { accessToken: 'access-token' },
-    } as never);
-
-    const resetResult = await actions.resetLayout({
-      locals: { accessToken: 'access-token' },
-    } as never);
-
-    expect(saveResult).toEqual({ success: true });
-    expect(resetResult).toEqual({
-      success: true,
-      layout: { widgets: [{ id: 'net-worth', visible: true }] },
+    expect(await loadDashboard()).toEqual({
+      netWorth: { assets: 0, liabilities: 0, netWorth: 0, accountCount: 0 },
+      budgetSummary: null,
+      budgets: [],
+      upcomingBills: [],
+      savingsGoals: [],
+      accounts: [{ id: 'a1' }],
+      recentTransactions: [],
+      monthSpending: null,
     });
   });
 });

@@ -119,9 +119,10 @@
           {/each}
         </ul>
         <p class="mt-5 text-sm text-surface-400">
-          For account deletion or data export, sign in and use <a
+          To delete your account, sign in and use <a
             href="/settings/privacy"
-            class="text-primary-400 underline hover:text-primary-300">Settings &gt; Privacy</a
+            class="text-primary-400 underline hover:text-primary-300"
+            >Settings &gt; Data &amp; Privacy</a
           >.
         </p>
       </div>

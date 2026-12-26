@@ -86,7 +86,7 @@ test.describe('Dashboard — Sidebar navigation', () => {
   test('should not link to features whose backend was removed', async ({
     authenticatedPage: page,
   }) => {
-    // See lib/config/features.ts (#197).
+    // Their pages were removed with the backend modules (#197).
     for (const name of ['Reports', 'Investments', 'Credit Score', 'Envelopes']) {
       await expect(sidebar(page).getByRole('link', { name, exact: true })).toHaveCount(0);
     }
