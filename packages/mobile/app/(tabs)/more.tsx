@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -17,7 +17,10 @@ import {
 import Constants from 'expo-constants';
 import Svg, { Path, Rect, Circle, Line } from 'react-native-svg';
 import { useAuthStore } from '../../src/stores/auth';
-import client from '../../src/api/client';
+import { getApiErrorMessage } from '../../src/api/client';
+import { changePassword, listSessions } from '../../src/api/auth';
+import { getPreferences, updatePreferences } from '../../src/api/notifications';
+import type { NotificationPreferences } from '../../src/types';
 import { colors, fontSize, fontWeight, borderRadius, spacing } from '../../src/utils/theme';
 
 interface SettingsItem {
@@ -136,35 +139,20 @@ interface SecurityScreenProps {
 }
 
 function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
-  const [twoFAEnabled, setTwoFAEnabled] = useState(false);
-  const [connectedDevices, setConnectedDevices] = useState(1);
-  const [loadingStatus, setLoadingStatus] = useState(true);
+  // Null until loaded, or when the request fails: never guess a number here.
+  const [sessionCount, setSessionCount] = useState<number | null>(null);
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [savingPassword, setSavingPassword] = useState(false);
 
-  const fetchSecurityStatus = useCallback(async () => {
-    setLoadingStatus(true);
-    try {
-      const { data } = await client.get<{ twoFactorEnabled: boolean; activeSessions: number }>(
-        '/auth/security-status',
-      );
-      setTwoFAEnabled(data.twoFactorEnabled);
-      setConnectedDevices(data.activeSessions);
-    } catch {
-      // Use defaults if the endpoint isn't available
-    } finally {
-      setLoadingStatus(false);
-    }
-  }, []);
-
   React.useEffect(() => {
-    if (visible) {
-      void fetchSecurityStatus();
-    }
-  }, [visible, fetchSecurityStatus]);
+    if (!visible) return;
+    listSessions()
+      .then((sessions) => setSessionCount(sessions.length))
+      .catch(() => setSessionCount(null));
+  }, [visible]);
 
   async function handleChangePassword() {
     if (!currentPassword || !newPassword) {
@@ -182,17 +170,14 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
 
     setSavingPassword(true);
     try {
-      await client.post('/auth/change-password', {
-        currentPassword,
-        newPassword,
-      });
+      await changePassword(currentPassword, newPassword);
       Alert.alert('Success', 'Your password has been updated.');
       setShowPasswordForm(false);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-    } catch {
-      Alert.alert('Error', 'Failed to change password. Please verify your current password.');
+    } catch (error) {
+      Alert.alert('Error', getApiErrorMessage(error, 'Failed to change password.'));
     } finally {
       setSavingPassword(false);
     }
@@ -223,173 +208,123 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
         </View>
 
         <ScrollView style={settingsStyles.body} contentContainerStyle={settingsStyles.bodyContent}>
-          {loadingStatus ? (
-            <ActivityIndicator size="large" color={colors.primary[500]} style={{ marginTop: 40 }} />
-          ) : (
-            <>
-              {/* 2FA Status */}
-              <View style={settingsStyles.card}>
-                <View style={settingsStyles.cardRow}>
-                  <View style={settingsStyles.cardRowLeft}>
-                    <View
-                      style={[
-                        settingsStyles.statusDot,
-                        {
-                          backgroundColor: twoFAEnabled ? colors.primary[500] : colors.surface[500],
-                        },
-                      ]}
-                    />
-                    <View>
-                      <Text style={settingsStyles.cardRowTitle}>Two-Factor Authentication</Text>
-                      <Text style={settingsStyles.cardRowSubtitle}>
-                        {twoFAEnabled ? 'Enabled' : 'Disabled'}
-                      </Text>
-                    </View>
-                  </View>
-                  <View
-                    style={[
-                      settingsStyles.badge,
-                      {
-                        backgroundColor: twoFAEnabled
-                          ? colors.primary[600] + '30'
-                          : colors.surface[700],
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        settingsStyles.badgeText,
-                        { color: twoFAEnabled ? colors.primary[400] : colors.surface[400] },
-                      ]}
-                    >
-                      {twoFAEnabled ? 'Active' : 'Off'}
-                    </Text>
-                  </View>
-                </View>
-                {!twoFAEnabled && (
-                  <Text style={settingsStyles.cardHint}>
-                    Enable 2FA in the web app for enhanced account security.
+          {/* Connected Devices */}
+          <View style={settingsStyles.card}>
+            <View style={settingsStyles.cardRow}>
+              <View style={settingsStyles.cardRowLeft}>
+                <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+                  <Rect
+                    x={2}
+                    y={3}
+                    width={20}
+                    height={14}
+                    rx={2}
+                    stroke={colors.surface[400]}
+                    strokeWidth={2}
+                  />
+                  <Line
+                    x1={8}
+                    y1={21}
+                    x2={16}
+                    y2={21}
+                    stroke={colors.surface[400]}
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                  />
+                  <Line
+                    x1={12}
+                    y1={17}
+                    x2={12}
+                    y2={21}
+                    stroke={colors.surface[400]}
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                  />
+                </Svg>
+                <View>
+                  <Text style={settingsStyles.cardRowTitle}>Connected Devices</Text>
+                  <Text style={settingsStyles.cardRowSubtitle}>
+                    {sessionCount === null
+                      ? 'Could not load active sessions'
+                      : `${sessionCount} active session${sessionCount !== 1 ? 's' : ''}`}
                   </Text>
-                )}
-              </View>
-
-              {/* Connected Devices */}
-              <View style={settingsStyles.card}>
-                <View style={settingsStyles.cardRow}>
-                  <View style={settingsStyles.cardRowLeft}>
-                    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-                      <Rect
-                        x={2}
-                        y={3}
-                        width={20}
-                        height={14}
-                        rx={2}
-                        stroke={colors.surface[400]}
-                        strokeWidth={2}
-                      />
-                      <Line
-                        x1={8}
-                        y1={21}
-                        x2={16}
-                        y2={21}
-                        stroke={colors.surface[400]}
-                        strokeWidth={2}
-                        strokeLinecap="round"
-                      />
-                      <Line
-                        x1={12}
-                        y1={17}
-                        x2={12}
-                        y2={21}
-                        stroke={colors.surface[400]}
-                        strokeWidth={2}
-                        strokeLinecap="round"
-                      />
-                    </Svg>
-                    <View>
-                      <Text style={settingsStyles.cardRowTitle}>Connected Devices</Text>
-                      <Text style={settingsStyles.cardRowSubtitle}>
-                        {connectedDevices} active session{connectedDevices !== 1 ? 's' : ''}
-                      </Text>
-                    </View>
-                  </View>
                 </View>
               </View>
+            </View>
+          </View>
 
-              {/* Change Password */}
-              <View style={settingsStyles.card}>
-                <Pressable
-                  style={settingsStyles.cardRow}
-                  onPress={() => setShowPasswordForm(!showPasswordForm)}
-                >
-                  <View style={settingsStyles.cardRowLeft}>
-                    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-                      <Path
-                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                        stroke={colors.surface[400]}
-                        strokeWidth={2}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </Svg>
-                    <Text style={settingsStyles.cardRowTitle}>Change Password</Text>
-                  </View>
-                  <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
-                    <Path
-                      d={showPasswordForm ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6'}
-                      stroke={colors.surface[400]}
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </Svg>
-                </Pressable>
-
-                {showPasswordForm && (
-                  <View style={settingsStyles.passwordForm}>
-                    <TextInput
-                      style={settingsStyles.input}
-                      value={currentPassword}
-                      onChangeText={setCurrentPassword}
-                      placeholder="Current password"
-                      placeholderTextColor={colors.surface[500]}
-                      secureTextEntry
-                    />
-                    <TextInput
-                      style={settingsStyles.input}
-                      value={newPassword}
-                      onChangeText={setNewPassword}
-                      placeholder="New password"
-                      placeholderTextColor={colors.surface[500]}
-                      secureTextEntry
-                    />
-                    <TextInput
-                      style={settingsStyles.input}
-                      value={confirmPassword}
-                      onChangeText={setConfirmPassword}
-                      placeholder="Confirm new password"
-                      placeholderTextColor={colors.surface[500]}
-                      secureTextEntry
-                    />
-                    <Pressable
-                      style={({ pressed }) => [
-                        settingsStyles.saveButton,
-                        pressed && settingsStyles.saveButtonPressed,
-                      ]}
-                      onPress={handleChangePassword}
-                      disabled={savingPassword}
-                    >
-                      {savingPassword ? (
-                        <ActivityIndicator size="small" color={colors.white} />
-                      ) : (
-                        <Text style={settingsStyles.saveButtonText}>Update Password</Text>
-                      )}
-                    </Pressable>
-                  </View>
-                )}
+          {/* Change Password */}
+          <View style={settingsStyles.card}>
+            <Pressable
+              style={settingsStyles.cardRow}
+              onPress={() => setShowPasswordForm(!showPasswordForm)}
+            >
+              <View style={settingsStyles.cardRowLeft}>
+                <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+                  <Path
+                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                    stroke={colors.surface[400]}
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Svg>
+                <Text style={settingsStyles.cardRowTitle}>Change Password</Text>
               </View>
-            </>
-          )}
+              <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+                <Path
+                  d={showPasswordForm ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6'}
+                  stroke={colors.surface[400]}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </Svg>
+            </Pressable>
+
+            {showPasswordForm && (
+              <View style={settingsStyles.passwordForm}>
+                <TextInput
+                  style={settingsStyles.input}
+                  value={currentPassword}
+                  onChangeText={setCurrentPassword}
+                  placeholder="Current password"
+                  placeholderTextColor={colors.surface[500]}
+                  secureTextEntry
+                />
+                <TextInput
+                  style={settingsStyles.input}
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                  placeholder="New password"
+                  placeholderTextColor={colors.surface[500]}
+                  secureTextEntry
+                />
+                <TextInput
+                  style={settingsStyles.input}
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  placeholder="Confirm new password"
+                  placeholderTextColor={colors.surface[500]}
+                  secureTextEntry
+                />
+                <Pressable
+                  style={({ pressed }) => [
+                    settingsStyles.saveButton,
+                    pressed && settingsStyles.saveButtonPressed,
+                  ]}
+                  onPress={handleChangePassword}
+                  disabled={savingPassword}
+                >
+                  {savingPassword ? (
+                    <ActivityIndicator size="small" color={colors.white} />
+                  ) : (
+                    <Text style={settingsStyles.saveButtonText}>Update Password</Text>
+                  )}
+                </Pressable>
+              </View>
+            )}
+          </View>
         </ScrollView>
       </View>
     </Modal>
@@ -398,70 +333,61 @@ function SecurityScreen({ visible, onClose }: SecurityScreenProps) {
 
 // ── Notifications Screen ─────────────────────────────────────────────────────
 
+type EmailPreference = Exclude<keyof NotificationPreferences, 'billReminderDaysBefore'>;
+
+const EMAIL_PREFERENCES: { key: EmailPreference; title: string; subtitle: string }[] = [
+  {
+    key: 'emailBudgetAlerts',
+    title: 'Budget Alerts',
+    subtitle: 'When spending nears or exceeds a budget limit',
+  },
+  {
+    key: 'emailBillReminders',
+    title: 'Bill Reminders',
+    subtitle: 'Before upcoming bill due dates',
+  },
+  {
+    key: 'emailAnomalies',
+    title: 'Unusual Activity',
+    subtitle: 'When a transaction looks out of the ordinary',
+  },
+  {
+    key: 'emailWeeklyDigest',
+    title: 'Weekly Digest',
+    subtitle: 'Weekly summary of spending and budget progress',
+  },
+];
+
 interface NotificationsScreenProps {
   visible: boolean;
   onClose: () => void;
 }
 
 function NotificationsScreen({ visible, onClose }: NotificationsScreenProps) {
-  const [budgetAlerts, setBudgetAlerts] = useState(true);
-  const [billReminders, setBillReminders] = useState(true);
-  const [weeklyDigest, setWeeklyDigest] = useState(false);
-  const [loadingPrefs, setLoadingPrefs] = useState(true);
+  const [prefs, setPrefs] = useState<NotificationPreferences | null>(null);
+  const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const fetchPreferences = useCallback(async () => {
-    setLoadingPrefs(true);
-    try {
-      const { data } = await client.get<{
-        budgetAlerts: boolean;
-        billReminders: boolean;
-        weeklyDigest: boolean;
-      }>('/notifications/preferences');
-      setBudgetAlerts(data.budgetAlerts);
-      setBillReminders(data.billReminders);
-      setWeeklyDigest(data.weeklyDigest);
-    } catch {
-      // Use defaults if endpoint isn't available
-    } finally {
-      setLoadingPrefs(false);
-    }
-  }, []);
-
   React.useEffect(() => {
-    if (visible) {
-      void fetchPreferences();
-    }
-  }, [visible, fetchPreferences]);
+    if (!visible) return;
+    setFailed(false);
+    getPreferences()
+      .then(setPrefs)
+      .catch(() => setFailed(true));
+  }, [visible]);
 
-  async function savePreference(key: string, value: boolean) {
+  async function handleToggle(key: EmailPreference, value: boolean) {
+    if (!prefs) return;
     setSaving(true);
+    setPrefs({ ...prefs, [key]: value });
     try {
-      await client.patch('/notifications/preferences', { [key]: value });
+      setPrefs(await updatePreferences({ [key]: value }));
     } catch {
-      // Revert on error
+      setPrefs(prefs);
       Alert.alert('Error', 'Failed to update notification preference.');
-      if (key === 'budgetAlerts') setBudgetAlerts(!value);
-      if (key === 'billReminders') setBillReminders(!value);
-      if (key === 'weeklyDigest') setWeeklyDigest(!value);
     } finally {
       setSaving(false);
     }
-  }
-
-  function handleToggle(key: 'budgetAlerts' | 'billReminders' | 'weeklyDigest', value: boolean) {
-    switch (key) {
-      case 'budgetAlerts':
-        setBudgetAlerts(value);
-        break;
-      case 'billReminders':
-        setBillReminders(value);
-        break;
-      case 'weeklyDigest':
-        setWeeklyDigest(value);
-        break;
-    }
-    void savePreference(key, value);
   }
 
   return (
@@ -489,67 +415,35 @@ function NotificationsScreen({ visible, onClose }: NotificationsScreenProps) {
         </View>
 
         <ScrollView style={settingsStyles.body} contentContainerStyle={settingsStyles.bodyContent}>
-          {loadingPrefs ? (
+          {failed ? (
+            <Text style={settingsStyles.cardRowSubtitle}>
+              Could not load your notification preferences. Close this and try again.
+            </Text>
+          ) : !prefs ? (
             <ActivityIndicator size="large" color={colors.primary[500]} style={{ marginTop: 40 }} />
           ) : (
             <>
-              <Text style={settingsStyles.sectionLabel}>Push Notifications</Text>
+              <Text style={settingsStyles.sectionLabel}>Email Notifications</Text>
 
               <View style={settingsStyles.card}>
-                {/* Budget Alerts */}
-                <View style={settingsStyles.toggleRow}>
-                  <View style={settingsStyles.toggleInfo}>
-                    <Text style={settingsStyles.toggleTitle}>Budget Alerts</Text>
-                    <Text style={settingsStyles.toggleSubtitle}>
-                      Get notified when spending nears or exceeds budget limits
-                    </Text>
-                  </View>
-                  <Switch
-                    value={budgetAlerts}
-                    onValueChange={(val) => handleToggle('budgetAlerts', val)}
-                    trackColor={{ false: colors.surface[700], true: colors.primary[600] }}
-                    thumbColor={budgetAlerts ? colors.primary[400] : colors.surface[400]}
-                    disabled={saving}
-                  />
-                </View>
-
-                <View style={settingsStyles.toggleDivider} />
-
-                {/* Bill Reminders */}
-                <View style={settingsStyles.toggleRow}>
-                  <View style={settingsStyles.toggleInfo}>
-                    <Text style={settingsStyles.toggleTitle}>Bill Reminders</Text>
-                    <Text style={settingsStyles.toggleSubtitle}>
-                      Reminders before upcoming bill due dates
-                    </Text>
-                  </View>
-                  <Switch
-                    value={billReminders}
-                    onValueChange={(val) => handleToggle('billReminders', val)}
-                    trackColor={{ false: colors.surface[700], true: colors.primary[600] }}
-                    thumbColor={billReminders ? colors.primary[400] : colors.surface[400]}
-                    disabled={saving}
-                  />
-                </View>
-
-                <View style={settingsStyles.toggleDivider} />
-
-                {/* Weekly Digest */}
-                <View style={settingsStyles.toggleRow}>
-                  <View style={settingsStyles.toggleInfo}>
-                    <Text style={settingsStyles.toggleTitle}>Weekly Digest</Text>
-                    <Text style={settingsStyles.toggleSubtitle}>
-                      Weekly summary of spending, savings, and budget progress
-                    </Text>
-                  </View>
-                  <Switch
-                    value={weeklyDigest}
-                    onValueChange={(val) => handleToggle('weeklyDigest', val)}
-                    trackColor={{ false: colors.surface[700], true: colors.primary[600] }}
-                    thumbColor={weeklyDigest ? colors.primary[400] : colors.surface[400]}
-                    disabled={saving}
-                  />
-                </View>
+                {EMAIL_PREFERENCES.map(({ key, title, subtitle }, index) => (
+                  <React.Fragment key={key}>
+                    {index > 0 && <View style={settingsStyles.toggleDivider} />}
+                    <View style={settingsStyles.toggleRow}>
+                      <View style={settingsStyles.toggleInfo}>
+                        <Text style={settingsStyles.toggleTitle}>{title}</Text>
+                        <Text style={settingsStyles.toggleSubtitle}>{subtitle}</Text>
+                      </View>
+                      <Switch
+                        value={prefs[key]}
+                        onValueChange={(value) => void handleToggle(key, value)}
+                        trackColor={{ false: colors.surface[700], true: colors.primary[600] }}
+                        thumbColor={prefs[key] ? colors.primary[400] : colors.surface[400]}
+                        disabled={saving}
+                      />
+                    </View>
+                  </React.Fragment>
+                ))}
               </View>
             </>
           )}
@@ -625,25 +519,6 @@ const settingsStyles = StyleSheet.create({
     color: colors.surface[400],
     marginTop: 2,
   },
-  cardHint: {
-    fontSize: fontSize.xs,
-    color: colors.surface[500],
-    lineHeight: 16,
-  },
-  statusDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  badge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: borderRadius.sm,
-  },
-  badgeText: {
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.semibold,
-  },
   passwordForm: {
     gap: spacing.md,
     paddingTop: spacing.sm,
@@ -710,6 +585,7 @@ export default function MoreScreen() {
     process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim() || 'lorenzosca7+financeowl@gmail.com';
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
   const [showSecurity, setShowSecurity] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
 
   async function openUrl(url: string, title: string) {
     try {
@@ -813,14 +689,18 @@ export default function MoreScreen() {
   const settingsItems: SettingsItem[] = [
     {
       title: 'Security',
-      subtitle: 'Password, 2FA, and sessions',
+      subtitle: 'Password and sessions',
       icon: 'shield',
       accentColor: colors.primary[400],
       onPress: () => setShowSecurity(true),
     },
-    // Notifications is hidden: the backend has no /notifications/preferences
-    // route (#197). NotificationsScreen above stays; restore this item (and
-    // mount the screen) once the route exists.
+    {
+      title: 'Notifications',
+      subtitle: 'Email alerts and reminders',
+      icon: 'bell',
+      accentColor: '#eab308',
+      onPress: () => setShowNotifications(true),
+    },
     {
       title: 'Billing',
       subtitle: 'Subscription plan and payment details',
@@ -836,11 +716,11 @@ export default function MoreScreen() {
       onPress: () => openWebOnlySetting('Connected Accounts', '/accounts'),
     },
     {
-      title: 'Data Export',
-      subtitle: 'Download your financial data',
+      title: 'Data & Privacy',
+      subtitle: 'Delete your account and data',
       icon: 'download',
       accentColor: '#8b5cf6',
-      onPress: () => openWebOnlySetting('Data Export', '/settings/privacy'),
+      onPress: () => openWebOnlySetting('Data & Privacy', '/settings/privacy'),
     },
     {
       title: 'Help & Support',
@@ -860,6 +740,12 @@ export default function MoreScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <SecurityScreen visible={showSecurity} onClose={() => setShowSecurity(false)} />
+      <NotificationsScreen
+        visible={showNotifications}
+        onClose={() => setShowNotifications(false)}
+      />
+
       {/* User card */}
       <View style={styles.userCard}>
         <View style={styles.userAvatar}>
