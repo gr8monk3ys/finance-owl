@@ -1,19 +1,19 @@
 # @finance-owl/frontend
 
-SvelteKit 2 web application for Finance Owl.
+SvelteKit 3 web application for Finance Owl.
 
 ## Running
 
 ```bash
 # From repository root
-pnpm --filter @finance-owl/frontend dev      # Start dev server on port 3000
-pnpm --filter @finance-owl/frontend build    # Production build
-pnpm --filter @finance-owl/frontend preview  # Preview production build
+bun run --filter @finance-owl/frontend dev      # Start dev server on port 3000
+bun run --filter @finance-owl/frontend build    # Production build
+bun run --filter @finance-owl/frontend preview  # Preview production build
 ```
 
 ## Tech Stack
 
-- **SvelteKit 2** with Svelte 5
+- **SvelteKit 3** with Svelte 5
 - **TailwindCSS 4** with forms and typography plugins
 - **Chart.js** for financial data visualization
 - **Sentry** for error monitoring (`@sentry/sveltekit`)
@@ -32,48 +32,31 @@ All authenticated routes live under `src/routes/(app)/`:
 | `accounts/`      | Financial accounts list and detail views                           |
 | `transactions/`  | Transaction list, search, and categorization                       |
 | `budgets/`       | Budget management and spending progress                            |
-| `bills/`         | Bill tracking and upcoming due dates                               |
+| `bills/`         | Upcoming due dates from subscriptions                              |
 | `subscriptions/` | Recurring subscription management                                  |
-| `investments/`   | Investment portfolio and performance                               |
-| `crypto/`        | Cryptocurrency holdings                                            |
-| `real-estate/`   | Property tracking                                                  |
-| `credit/`        | Credit score and monitoring                                        |
-| `debt-payoff/`   | Debt payoff planner                                                |
-| `savings/`       | Savings goals and smart savings                                    |
-| `retirement/`    | Retirement planning                                                |
-| `tax/`           | Tax preparation and categorization                                 |
-| `forecast/`      | Income/expense forecasting                                         |
+| `savings/`       | Savings goals                                                      |
 | `calculators/`   | Financial calculators                                              |
-| `reports/`       | Financial reports                                                  |
 | `import/`        | Transaction import (CSV/OFX)                                       |
-| `banking/`       | Bank connection management (Plaid)                                 |
 | `settings/`      | User preferences and security settings                             |
 | `household/`     | Household member management                                        |
-| `ask/`           | AI assistant (natural language queries)                            |
-| `learn/`         | Financial education content                                        |
 | `pricing/`       | Subscription plans                                                 |
-| `admin/`         | Admin panel                                                        |
 
 Public routes:
 
-| Route         | Description                         |
-| ------------- | ----------------------------------- |
-| `auth/`       | Login, registration, password reset |
-| `onboarding/` | New user setup                      |
-| `privacy/`    | Privacy policy                      |
-| `terms/`      | Terms of service                    |
-| `security/`   | Security information                |
-
-## Shared Schemas
-
-The frontend imports Zod validation schemas from `@finance-owl/shared` for form validation, ensuring consistency with backend validation rules.
+| Route         | Description                          |
+| ------------- | ------------------------------------ |
+| `auth/`       | Login, registration, first-run setup |
+| `onboarding/` | New user setup                       |
+| `privacy/`    | Privacy policy                       |
+| `terms/`      | Terms of service                     |
+| `security/`   | Security information                 |
 
 ## Testing
 
 ```bash
-pnpm --filter @finance-owl/frontend test         # Unit tests (Vitest)
-pnpm --filter @finance-owl/frontend test:e2e     # E2E tests (Playwright)
-pnpm --filter @finance-owl/frontend test:e2e:ui  # E2E tests with Playwright UI
+bun run --filter @finance-owl/frontend test         # Unit tests (Vitest)
+bun run --filter @finance-owl/frontend test:e2e     # E2E tests (Playwright)
+bun run --filter @finance-owl/frontend test:e2e:ui  # E2E tests with Playwright UI
 ```
 
 ## Environment Variables

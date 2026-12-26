@@ -38,22 +38,20 @@ All clients communicate with the backend over REST (JSON). The mobile app connec
 
 ### NestJS Module Organization
 
-The backend is organized into 60+ NestJS modules under `packages/backend/src/modules/`. Each module encapsulates a domain concern with its own controller, service, and tests.
+The backend is organized into NestJS modules under `packages/backend/src/modules/`. Each module encapsulates a domain concern with its own controller, service, and tests.
 
 **Core domains:**
 
-| Category  | Modules                                                                                |
-| --------- | -------------------------------------------------------------------------------------- |
-| Banking   | `accounts`, `transactions`, `bank-sync`, `import`, `categories`                        |
-| Budgeting | `budgets`, `bills`, `subscriptions`, `smart-savings`, `savings-goals`                  |
-| Investing | `investments`, `crypto`, `real-estate`, `assets`, `benchmarking`                       |
-| Credit    | `credit`, `credit-simulator`, `debt-payoff`                                            |
-| Planning  | `retirement`, `tax`, `calculators`, `forecasting`                                      |
-| AI        | `ai`, `recommendations`, `anomalies`, `financial-health`                               |
-| Auth      | `auth`, `identity`, `users`, `privacy`                                                 |
-| Billing   | `billing` (Stripe integration)                                                         |
-| Social    | `households`, `advisor-sharing`, `social`, `referrals`, `challenges`                   |
-| Platform  | `notifications`, `email`, `reports`, `data-export`, `audit`, `observability`, `health` |
+| Category  | Modules                                                                         |
+| --------- | ------------------------------------------------------------------------------- |
+| Banking   | `accounts`, `transactions`, `bank-sync`, `import`, `categories`                 |
+| Budgeting | `budgets`, `subscriptions`, `savings-goals`                                     |
+| Auth      | `auth`, `users`, `account-deletion`                                             |
+| Billing   | `billing` (Stripe integration)                                                  |
+| Sharing   | `households`                                                                    |
+| Platform  | `notifications`, `email`, `jobs`, `support`, `audit`, `observability`, `health` |
+
+39 more modules (investments, credit, AI, tax and others) were removed in #55, and the frontend pages that called them in #197. `packages/frontend/src/lib/server/api-routes.test.ts` fails when the web or mobile app calls a route no controller defines.
 
 ### Common Infrastructure
 
@@ -106,14 +104,14 @@ JWTs are signed with `jose`. Access tokens contain user ID, tenant, and role cla
 
 ### SvelteKit Routing
 
-The frontend uses SvelteKit 2 with file-based routing. Routes are organized under `src/routes/`:
+The frontend uses SvelteKit 3 with file-based routing. Routes are organized under `src/routes/`:
 
 - `(app)/` -- authenticated application routes (dashboard, accounts, transactions, etc.)
 - `auth/` -- login, register, password reset
 - `onboarding/` -- new user setup wizard
 - `api/` -- SvelteKit API routes that proxy to the backend
 
-There are 40+ route groups under `(app)/` matching the backend's domain modules.
+Every page under `(app)/` is backed by a live backend module or, like the calculators, needs none. `src/routes/links.test.ts` fails when a link opens a page that does not exist.
 
 ### State Management
 
@@ -145,16 +143,6 @@ The watch companion app (`packages/watch/`) provides at-a-glance financial summa
 - `pagination.ts` -- the `{ data, meta }` pagination envelope (`paginate`)
 - `constants.ts` -- default currency and locale
 
-## AI Subsystem (Optional)
-
-When enabled, Ollama runs a local LLM for:
-
-- Spending pattern analysis and anomaly detection
-- Personalized financial recommendations
-- Natural language queries ("How much did I spend on groceries last month?")
-
-ChromaDB stores vector embeddings of transaction descriptions for semantic search. Both services are fully local -- no data leaves the host.
-
 ## Infrastructure
 
 ### Docker Compose Services
@@ -181,9 +169,8 @@ GitHub Actions workflows handle:
 ## Key Design Decisions
 
 1. **Self-hosted first** -- all services can run on a single machine via Docker Compose. No mandatory cloud dependencies.
-2. **Local AI** -- Ollama keeps financial data analysis entirely on-premise. The AI subsystem is optional and the app functions fully without it.
-3. **Drizzle over Prisma** -- Drizzle was chosen for its SQL-like query builder, lighter runtime, and better TypeScript inference.
-4. **One shared package for cross-app code** -- formatting, plan definitions, the Sentry scrubber and the pagination envelope live in `packages/shared`, so the frontend and backend cannot drift on them.
-5. **Modular monolith** -- 60+ NestJS modules provide clear domain boundaries while keeping deployment simple as a single service.
-6. **Field-level encryption** -- sensitive financial data is encrypted at rest using the application-layer `ENCRYPTION_KEY`, independent of database-level encryption.
-7. **Multi-tenant households** -- users can belong to shared households, enabling family finance management with granular permissions.
+2. **Drizzle over Prisma** -- Drizzle was chosen for its SQL-like query builder, lighter runtime, and better TypeScript inference.
+3. **One shared package for cross-app code** -- formatting, plan definitions, the Sentry scrubber and the pagination envelope live in `packages/shared`, so the frontend and backend cannot drift on them.
+4. **Modular monolith** -- NestJS modules provide clear domain boundaries while keeping deployment simple as a single service.
+5. **Field-level encryption** -- sensitive financial data is encrypted at rest using the application-layer `ENCRYPTION_KEY`, independent of database-level encryption.
+6. **Multi-tenant households** -- users can belong to shared households, enabling family finance management with granular permissions.
