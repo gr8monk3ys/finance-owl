@@ -29,8 +29,7 @@
     },
     500: {
       title: 'Server Error',
-      description:
-        'Something went wrong on our end. Our team has been notified and is working to fix the issue. Please try again in a few minutes.',
+      description: 'Something went wrong on our end. Please try again in a few minutes.',
       icon: 'server-error',
     },
   };
