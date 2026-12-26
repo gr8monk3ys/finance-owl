@@ -37,9 +37,9 @@ export const netWorthHistory = pgTable('net_worth_history', {
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
   date: text('date').notNull(), // YYYY-MM-DD
-  assets: numeric('assets', { precision: 19, scale: 4 }).$type<number>().notNull(),
-  liabilities: numeric('liabilities', { precision: 19, scale: 4 }).$type<number>().notNull(),
-  netWorth: numeric('net_worth', { precision: 19, scale: 4 }).$type<number>().notNull(),
+  assets: numeric('assets', { precision: 19, scale: 4, mode: 'number' }).notNull(),
+  liabilities: numeric('liabilities', { precision: 19, scale: 4, mode: 'number' }).notNull(),
+  netWorth: numeric('net_worth', { precision: 19, scale: 4, mode: 'number' }).notNull(),
   accountCount: integer('account_count').notNull().default(0),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });

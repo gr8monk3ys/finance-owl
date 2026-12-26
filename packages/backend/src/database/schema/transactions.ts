@@ -17,7 +17,7 @@ export const transactions = pgTable('transactions', {
     onDelete: 'set null',
   }),
   plaidTransactionId: text('plaid_transaction_id').unique(),
-  amount: numeric('amount', { precision: 19, scale: 4 }).$type<number>().notNull(),
+  amount: numeric('amount', { precision: 19, scale: 4, mode: 'number' }).notNull(),
   name: text('name').notNull(),
   merchantName: text('merchant_name'),
   description: text('description'),
@@ -41,7 +41,7 @@ export const transactionSplits = pgTable('transaction_splits', {
   categoryId: text('category_id').references(() => categories.id, {
     onDelete: 'set null',
   }),
-  amount: numeric('amount', { precision: 19, scale: 4 }).$type<number>().notNull(),
+  amount: numeric('amount', { precision: 19, scale: 4, mode: 'number' }).notNull(),
   note: text('note'),
   householdMemberId: text('household_member_id'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
