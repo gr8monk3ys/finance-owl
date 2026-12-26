@@ -12,6 +12,7 @@ import {
   getPlanLimits,
   formatPlanPrice,
   getUpgradeTiers,
+  getPlanHighlights,
   type PlanTier,
 } from './plans';
 
@@ -94,6 +95,21 @@ describe('plans', () => {
       for (const [feature, tier] of Object.entries(FEATURE_PLAN_MAP)) {
         expect(getRequiredPlan(feature)).toBe(tier);
       }
+    });
+  });
+
+  describe('getPlanHighlights', () => {
+    it('words every feature instead of showing its key', () => {
+      for (const tier of TIERS) {
+        const highlights = getPlanHighlights(tier);
+        expect(highlights.length).toBeGreaterThan(0);
+        for (const text of highlights) expect(text).not.toMatch(/_/);
+      }
+    });
+
+    it('does not sell features whose module was removed', () => {
+      const all = TIERS.flatMap(getPlanHighlights).join(' ');
+      expect(all).not.toMatch(/\bAI\b|negotiat|invest|report|export|advisor|smart savings/i);
     });
   });
 

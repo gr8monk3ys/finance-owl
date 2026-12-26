@@ -1,6 +1,6 @@
 # Finance Owl
 
-> Finance Owl is a privacy-first personal finance manager for people who want to track spending, budgets, recurring bills and investments in one place, either on the hosted app or self-hosted on their own infrastructure.
+> Finance Owl is a privacy-first personal finance manager for people who want to track spending, budgets, savings goals and recurring bills in one place, either on the hosted app or self-hosted on their own infrastructure.
 
 ## What it is
 
@@ -10,10 +10,10 @@
 ## Key features
 
 - Bank sync through Plaid, plus manual accounts and CSV import.
-- Budgets, envelopes and recurring-bill tracking with alerts.
-- Investment and credit tracking; retirement and debt-payoff planners.
-- Optional AI insights using local Ollama models.
-- Households with advisor sharing; passkey (WebAuthn) and TOTP two-factor sign-in.
+- Budgets, savings goals and recurring-bill tracking with email alerts.
+- Subscription detection from transaction history.
+- Mortgage, refinance, amortization, savings, net worth and debt-to-income calculators.
+- Households that share chosen accounts; passkey (WebAuthn) and TOTP two-factor sign-in.
 
 ## Pricing (hosted app)
 

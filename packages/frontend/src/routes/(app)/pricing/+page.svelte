@@ -3,7 +3,12 @@
   import { enhance } from '$app/forms';
   import type { ActionData, PageData } from './$types';
   import { Button, Card, Badge } from '#lib/components/ui/index.ts';
-  import { getAllPlans, type PlanTier, formatCurrency } from '@finance-owl/shared';
+  import {
+    getAllPlans,
+    getPlanHighlights,
+    type PlanTier,
+    formatCurrency,
+  } from '@finance-owl/shared';
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -53,7 +58,7 @@
     description: plan.description,
     monthlyPrice: plan.monthlyPrice,
     yearlyPrice: plan.yearlyPrice,
-    features: plan.features,
+    features: getPlanHighlights(plan.name),
     ...PRESENTATION[plan.name],
   }));
 
@@ -87,30 +92,15 @@
   // Feature comparison data
   const comparisonFeatures = [
     { name: 'Linked Bank Accounts', free: '2', pro: 'Unlimited', premium: 'Unlimited' },
-    { name: 'AI Chat Messages', free: '5 / day', pro: 'Unlimited', premium: 'Unlimited' },
     {
       name: 'Transaction History',
       free: '3 months' as boolean | string,
       pro: 'Unlimited' as boolean | string,
       premium: 'Unlimited' as boolean | string,
     },
-    {
-      name: 'AI Insights',
-      free: false as boolean | string,
-      pro: true as boolean | string,
-      premium: true as boolean | string,
-    },
     { name: 'Subscription Tracking', free: false, pro: true, premium: true },
-    { name: 'Bill Negotiation', free: false, pro: true, premium: true },
-    { name: 'Smart Savings', free: false, pro: true, premium: true },
-    { name: 'Investment Tracking', free: false, pro: true, premium: true },
-    { name: 'Reports & Analytics', free: 'Basic', pro: 'Advanced', premium: 'Advanced' },
-    { name: 'CSV Export', free: false, pro: true, premium: true },
     { name: 'Custom Categories', free: false, pro: true, premium: true },
     { name: 'Household Sharing', free: false, pro: false, premium: 'Up to 10' },
-    { name: 'Family Budgets & Goals', free: false, pro: false, premium: true },
-    { name: 'Advisor Sharing', free: false, pro: false, premium: true },
-    { name: 'API Access', free: false, pro: false, premium: true },
     { name: 'Priority Support', free: false, pro: true, premium: true },
     { name: 'Dedicated Support', free: false, pro: false, premium: true },
   ];

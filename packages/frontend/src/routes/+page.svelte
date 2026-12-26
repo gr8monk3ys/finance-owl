@@ -392,7 +392,7 @@
           <p class="plan-for">For people who want the full toolkit</p>
           <p class="price"><span>{planPrice('pro')}</span> /month</p>
           <ul class="plan-features">
-            {#each ['Unlimited linked accounts', 'AI spending insights', 'Subscription tracking', 'Full transaction history', 'Custom categories and CSV export', 'Priority support'] as feature}
+            {#each ['Unlimited linked accounts', 'Subscription tracking', 'Full transaction history', 'Custom categories', 'Priority support'] as feature}
               <li>{feature}</li>
             {/each}
           </ul>
@@ -404,7 +404,7 @@
           <p class="plan-for">For households planning together</p>
           <p class="price"><span>{planPrice('premium')}</span> /month</p>
           <ul class="plan-features">
-            {#each ['Everything in Pro', 'Household sharing for up to 10 members', 'Shared budgets and goals', 'API access', 'Dedicated support'] as feature}
+            {#each ['Everything in Pro', 'Household sharing for up to 10 members', 'Dedicated support'] as feature}
               <li>{feature}</li>
             {/each}
           </ul>

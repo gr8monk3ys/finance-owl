@@ -119,6 +119,29 @@ export const PLAN_FEATURES: Record<PlanTier, string[]> = {
   ],
 };
 
+/**
+ * How each feature reads on a pricing page. A feature without a label has no
+ * working product behind it (its module was removed in #55), so no page may
+ * offer it for sale. Add the label when the feature ships.
+ */
+const FEATURE_LABELS: Record<string, string> = {
+  [FEATURES.BASIC_BUDGETS]: 'Budgets with rollover and alerts',
+  [FEATURES.MANUAL_ACCOUNTS]: 'Manual accounts',
+  [FEATURES.LINKED_ACCOUNTS_2]: '2 linked bank accounts',
+  [FEATURES.LINKED_ACCOUNTS_UNLIMITED]: 'Unlimited linked bank accounts',
+  [FEATURES.SUBSCRIPTION_TRACKING]: 'Subscription tracking',
+  [FEATURES.TRANSACTION_HISTORY_UNLIMITED]: 'Full transaction history',
+  [FEATURES.CUSTOM_CATEGORIES]: 'Custom categories',
+  [FEATURES.PRIORITY_SUPPORT]: 'Priority support',
+  [FEATURES.HOUSEHOLD_SHARING]: 'Household sharing for up to 10 members',
+  [FEATURES.DEDICATED_SUPPORT]: 'Dedicated support',
+};
+
+/** What a plan includes, in words, for the features that exist today. */
+export function getPlanHighlights(tier: PlanTier): string[] {
+  return PLAN_FEATURES[tier].flatMap((feature) => FEATURE_LABELS[feature] ?? []);
+}
+
 // ---------------------------------------------------------------------------
 // Feature-to-minimum-plan map
 // ---------------------------------------------------------------------------

@@ -60,7 +60,7 @@ const PERSON = {
 };
 
 export const SITE_DESCRIPTION =
-  'Finance Owl is a privacy-first personal finance manager: track spending, budgets, recurring bills and investments in one place. Start free or self-host it.';
+  'Finance Owl is a privacy-first personal finance manager: track spending, budgets, savings goals and recurring bills in one place. Start free or self-host it.';
 
 /** schema.org JSON-LD for the home page, with prices read from the PLANS billing enforces. */
 export function structuredData(origin: string) {
