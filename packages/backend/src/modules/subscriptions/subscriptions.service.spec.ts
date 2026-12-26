@@ -1,5 +1,5 @@
 import { fromPartial } from '@total-typescript/shoehorn';
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { SubscriptionsService } from './subscriptions.service';
 import type { DrizzleDB } from '../../database/database.module';
 
@@ -96,5 +96,34 @@ describe('SubscriptionsService.getSummary', () => {
       activeCount: 0,
       byCategory: [],
     });
+  });
+});
+
+describe('SubscriptionsService.getUpcomingBills', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function datesFor(nextExpectedDate: string, frequency: string, days: number) {
+    vi.useFakeTimers({ now: new Date('2026-01-15T18:30:00Z') });
+    const chain = {
+      from: () => chain,
+      leftJoin: () => chain,
+      where: () => Promise.resolve([{ id: 'sub_1', nextExpectedDate, frequency }]),
+    };
+    const service = new SubscriptionsService(fromPartial<DrizzleDB>({ select: () => chain }));
+    return (await service.getUpcomingBills('user_1', days)).map((bill) => bill.expectedDate);
+  }
+
+  it('includes a bill due today, whatever the time of day', async () => {
+    expect(await datesFor('2026-01-15', 'monthly', 10)).toEqual(['2026-01-15']);
+  });
+
+  it('keeps a monthly bill on its day of the month', async () => {
+    expect(await datesFor('2025-12-03', 'monthly', 90)).toEqual([
+      '2026-02-03',
+      '2026-03-03',
+      '2026-04-03',
+    ]);
   });
 });

@@ -2,7 +2,7 @@ import { Injectable, Inject, NotFoundException } from '@nestjs/common';
 import { eq, and, desc, sql } from 'drizzle-orm';
 import { DATABASE_TOKEN, type DrizzleDB } from '../../database/database.module';
 import * as schema from '../../database/schema';
-import { frequencyDays, monthlyMultiplier } from './frequency';
+import { addOneCycle, monthlyMultiplier } from './frequency';
 import { firstRow } from '../../common/db/first-row';
 
 export interface SubscriptionSummary {
@@ -309,9 +309,10 @@ export class SubscriptionsService {
         ),
       );
 
-    const today = new Date();
+    // Dates are stored as UTC days, so compare whole days: a bill due today is still upcoming.
+    const today = new Date(new Date().toISOString().slice(0, 10));
     const endDate = new Date(today);
-    endDate.setDate(endDate.getDate() + days);
+    endDate.setUTCDate(endDate.getUTCDate() + days);
 
     const bills: UpcomingBill[] = [];
 
@@ -405,19 +406,18 @@ export class SubscriptionsService {
       return [];
     }
 
-    const intervalDays = frequencyDays(frequency);
     const dates: string[] = [];
-    const current = new Date(nextExpectedDate + 'T00:00:00');
+    let current = new Date(nextExpectedDate);
 
     // Move forward if date is in the past
     while (current < rangeStart) {
-      current.setDate(current.getDate() + intervalDays);
+      current = addOneCycle(current, frequency);
     }
 
     // Collect dates within range
     while (current <= rangeEnd) {
       dates.push(current.toISOString().slice(0, 10));
-      current.setDate(current.getDate() + intervalDays);
+      current = addOneCycle(current, frequency);
     }
 
     return dates;
