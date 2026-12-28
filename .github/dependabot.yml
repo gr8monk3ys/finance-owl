@@ -10,7 +10,7 @@ updates:
   cooldown:
     default-days: 7
   reviewers:
-  - natalyscaturchio
+  - gr8monk3ys
   labels:
   - dependencies
   - automated
@@ -62,7 +62,7 @@ updates:
   cooldown:
     default-days: 7
   reviewers:
-  - natalyscaturchio
+  - gr8monk3ys
   labels:
   - dependencies
   - backend
@@ -114,7 +114,7 @@ updates:
   cooldown:
     default-days: 7
   reviewers:
-  - natalyscaturchio
+  - gr8monk3ys
   labels:
   - dependencies
   - frontend
@@ -151,7 +151,7 @@ updates:
   cooldown:
     default-days: 7
   reviewers:
-  - natalyscaturchio
+  - gr8monk3ys
   labels:
   - dependencies
   - mobile
@@ -185,7 +185,7 @@ updates:
   cooldown:
     default-days: 7
   reviewers:
-  - natalyscaturchio
+  - gr8monk3ys
   labels:
   - dependencies
   - ci
@@ -207,7 +207,7 @@ updates:
   cooldown:
     default-days: 7
   reviewers:
-  - natalyscaturchio
+  - gr8monk3ys
   labels:
   - dependencies
   - docker

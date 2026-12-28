@@ -9,43 +9,43 @@
 # ──────────────────────────────────────────────
 
 # Default owner for everything
-*                                   @natalyscaturchio
+*                                   @gr8monk3ys
 
 # ──────────────────────────────────────────────
 # Backend
 # ──────────────────────────────────────────────
-packages/backend/                   @natalyscaturchio
-packages/backend/src/modules/auth/  @natalyscaturchio
+packages/backend/                   @gr8monk3ys
+packages/backend/src/modules/auth/  @gr8monk3ys
 
 # ──────────────────────────────────────────────
 # Frontend
 # ──────────────────────────────────────────────
-packages/frontend/                  @natalyscaturchio
+packages/frontend/                  @gr8monk3ys
 
 # ──────────────────────────────────────────────
 # Shared types and utilities
 # ──────────────────────────────────────────────
-packages/shared/                    @natalyscaturchio
+packages/shared/                    @gr8monk3ys
 
 # ──────────────────────────────────────────────
 # Mobile
 # ──────────────────────────────────────────────
-packages/mobile/                    @natalyscaturchio
+packages/mobile/                    @gr8monk3ys
 
 # ──────────────────────────────────────────────
 # Infrastructure & DevOps
 # ──────────────────────────────────────────────
-.github/                            @natalyscaturchio
-docker/                             @natalyscaturchio
-docker-compose*.yml                 @natalyscaturchio
-turbo.json                          @natalyscaturchio
-pnpm-workspace.yaml                 @natalyscaturchio
+.github/                            @gr8monk3ys
+docker/                             @gr8monk3ys
+docker-compose*.yml                 @gr8monk3ys
+turbo.json                          @gr8monk3ys
+pnpm-workspace.yaml                 @gr8monk3ys
 
 # ──────────────────────────────────────────────
 # Security-sensitive files (require explicit review)
 # ──────────────────────────────────────────────
-.github/workflows/                  @natalyscaturchio
-packages/backend/src/modules/auth/  @natalyscaturchio
-packages/backend/drizzle/           @natalyscaturchio
+.github/workflows/                  @gr8monk3ys
+packages/backend/src/modules/auth/  @gr8monk3ys
+packages/backend/drizzle/           @gr8monk3ys
 
 * @gr8monk3ys
