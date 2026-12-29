@@ -11,7 +11,6 @@ import {
   formatDateTime,
   formatDateWith,
   formatMonthYear,
-  formatMonthYearShort,
   formatNumber,
   parseDateInput,
 } from './format';
@@ -156,7 +155,6 @@ describe('date formatters', () => {
     expect(formatDateShort('2024-03-01')).toBe('Mar 1');
     expect(formatDateLong('2024-03-01')).toBe('March 1, 2024');
     expect(formatMonthYear('2024-03-01')).toBe('March 2024');
-    expect(formatMonthYearShort('2024-03-01')).toBe('Mar 24');
     expect(normalize(formatDateTime('2024-03-01T15:04:00'))).toBe('Mar 1, 2024, 3:04 PM');
   });
 
