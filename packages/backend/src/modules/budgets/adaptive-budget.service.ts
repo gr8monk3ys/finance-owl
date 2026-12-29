@@ -2,6 +2,7 @@ import { Injectable, Inject, Logger } from '@nestjs/common';
 import { eq, and, gte, lte, sql, desc, asc } from 'drizzle-orm';
 import { DATABASE_TOKEN, type DrizzleDB } from '../../database/database.module';
 import * as schema from '../../database/schema';
+import { calendarDay } from '../../common/calendar-day';
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -321,8 +322,8 @@ export class AdaptiveBudgetService {
 
     // Current period spending
     const now = new Date();
-    const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+    const monthStart = calendarDay(new Date(now.getFullYear(), now.getMonth(), 1));
+    const monthEnd = calendarDay(new Date(now.getFullYear(), now.getMonth() + 1, 0));
 
     for (const budget of budgets) {
       if (!budget.categoryId) continue;
@@ -501,8 +502,8 @@ export class AdaptiveBudgetService {
   ): Promise<CategoryMonthlyData[]> {
     const now = new Date();
     const startDate = new Date(now.getFullYear(), now.getMonth() - months, 1);
-    const start = startDate.toISOString().slice(0, 10);
-    const end = now.toISOString().slice(0, 10);
+    const start = calendarDay(startDate);
+    const end = calendarDay(now);
 
     const rows = await this.db
       .select({

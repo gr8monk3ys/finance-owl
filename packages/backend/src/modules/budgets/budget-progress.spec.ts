@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   type BudgetRow,
   computeBudgetProgress,
@@ -74,6 +74,21 @@ describe('computeBudgetProgress', () => {
     for (const stored of [null, 'not-json', '["80"]', '{}']) {
       expect(progress({ alertThresholds: stored }, 0).alertThresholds).toEqual(defaults);
     }
+  });
+});
+
+describe.each(['UTC', 'America/Los_Angeles', 'Asia/Tokyo'])('on a server in %s', (zone) => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ['just after midnight', 0, 5],
+    ['at noon', 12, 0],
+    ['just before midnight', 23, 55],
+  ])('counts 15 of 30 days on 15 November %s', (_label, hour, minute) => {
+    vi.stubEnv('TZ', zone);
+    const now = new Date(2026, 10, 15, hour, minute);
+
+    expect(progress({}, 240, 0, now)).toMatchObject({ projectedSpend: 480, daysRemaining: 15 });
   });
 });
 

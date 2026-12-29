@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { budgets } from '../../database/schema';
+import { calendarDay } from '../../common/calendar-day';
 
 /**
  * The arithmetic behind budgets, on rows that are already loaded. No database: BudgetsService
@@ -95,7 +96,7 @@ export function computeBudgetProgress(
 
   const start = new Date(period.start);
   const end = new Date(period.end);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const today = new Date(calendarDay(now));
   const totalDays = Math.max(1, daysBetween(start, end) + 1);
   const daysElapsed = Math.max(1, daysBetween(start, today) + 1);
   const projectedSpend = (spent / daysElapsed) * totalDays;
