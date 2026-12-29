@@ -5,6 +5,7 @@ import * as schema from '../../database/schema';
 import { notificationPreferences } from '../notifications/notification-preferences.schema';
 import { EmailService } from '../email/email.service';
 import type { WeeklyDigestData } from '../email/templates';
+import { calendarDay } from '../../common/calendar-day';
 
 @Injectable()
 export class WeeklyDigestService {
@@ -57,8 +58,8 @@ export class WeeklyDigestService {
     startDate.setDate(startDate.getDate() - 7);
     startDate.setHours(0, 0, 0, 0);
 
-    const startStr = startDate.toISOString().slice(0, 10);
-    const endStr = endDate.toISOString().slice(0, 10);
+    const startStr = calendarDay(startDate);
+    const endStr = calendarDay(endDate);
 
     // Aggregate weekly spending
     const digestData = await this.aggregateWeeklyData(userId, startStr, endStr);
@@ -134,8 +135,8 @@ export class WeeklyDigestService {
     const today = new Date();
     const nextWeek = new Date(today);
     nextWeek.setDate(nextWeek.getDate() + 7);
-    const todayStr = today.toISOString().slice(0, 10);
-    const nextWeekStr = nextWeek.toISOString().slice(0, 10);
+    const todayStr = calendarDay(today);
+    const nextWeekStr = calendarDay(nextWeek);
 
     const upcomingSubscriptions = await this.db
       .select({

@@ -6,13 +6,7 @@ import { BudgetsService, type BudgetWithSpent } from './budgets.service';
  * Covers the parts of BudgetsService that budgets.service.spec.ts does not:
  * previous-period date math, progressive alerts (threshold dedupe + severity),
  * end-of-period forecasts and household budget aggregation.
- *
- * The period helpers format local-midnight Dates with toISOString(), so their
- * exact date strings only hold in UTC (which is what CI runs in). East of UTC
- * every boundary shifts back a day; those assertions are skipped there rather
- * than encoding the shift.
  */
-const isUtc = new Date().getTimezoneOffset() === 0;
 
 /** Chainable stand-in for Drizzle's query builder; awaiting it yields `data`. */
 function mockQuery(data: any) {
@@ -65,6 +59,7 @@ describe('BudgetsService (periods, alerts, forecasts, households)', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -78,7 +73,31 @@ describe('BudgetsService (periods, alerts, forecasts, households)', () => {
       });
     });
 
-    describe.skipIf(!isUtc)('date boundaries (UTC)', () => {
+    describe.each(['UTC', 'America/Los_Angeles', 'Asia/Tokyo'])('date boundaries in %s', (zone) => {
+      beforeEach(() => {
+        vi.stubEnv('TZ', zone);
+      });
+
+      it('gives the same current period from the first minute of a day to the last', () => {
+        for (const [period, start, end] of [
+          ['weekly', '2026-06-29', '2026-07-05'],
+          ['biweekly', '2026-06-29', '2026-07-12'],
+          ['monthly', '2026-07-01', '2026-07-31'],
+          ['quarterly', '2026-07-01', '2026-09-30'],
+          ['annual', '2026-01-01', '2026-12-31'],
+        ] as const) {
+          for (const now of [new Date(2026, 6, 1, 0, 5), new Date(2026, 6, 1, 23, 55)]) {
+            expect(service.getPeriodDates(period, now)).toEqual({ start, end });
+          }
+        }
+      });
+
+      it('biweekly: starts the next block on its first day, in summer time too', () => {
+        expect(service.getPeriodDates('biweekly', new Date(2026, 6, 13, 0, 5)).start).toBe(
+          '2026-07-13',
+        );
+      });
+
       it('weekly: returns the Monday–Sunday week before the current one', () => {
         // Wednesday 4 Nov 2026 -> current week starts Mon 2 Nov
         expect(service.getPreviousPeriodDates('weekly', new Date(2026, 10, 4, 12))).toEqual({
@@ -330,7 +349,7 @@ describe('BudgetsService (periods, alerts, forecasts, households)', () => {
       expect(mockDb.select).toHaveBeenCalledTimes(1);
     });
 
-    describe.skipIf(!isUtc)('aggregation (UTC)', () => {
+    describe('aggregation', () => {
       beforeEach(() => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-11-15T12:00:00Z'));

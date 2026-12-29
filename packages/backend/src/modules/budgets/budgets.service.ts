@@ -20,6 +20,7 @@ import {
   computeRollover,
   summarizeBudgets,
 } from './budget-progress';
+import { calendarDay } from '../../common/calendar-day';
 
 export type { BudgetSummary, BudgetWithSpent } from './budget-progress';
 
@@ -626,8 +627,6 @@ export class BudgetsService {
     now: Date = new Date(),
     customStart?: string,
   ): { start: string; end: string } {
-    const fmt = (d: Date) => d.toISOString().slice(0, 10);
-
     switch (period) {
       case 'weekly': {
         const dayOfWeek = now.getDay();
@@ -636,31 +635,30 @@ export class BudgetsService {
         start.setDate(now.getDate() + mondayOffset);
         const end = new Date(start);
         end.setDate(start.getDate() + 6);
-        return { start: fmt(start), end: fmt(end) };
+        return { start: calendarDay(start), end: calendarDay(end) };
       }
       case 'biweekly': {
         // Use a reference epoch (Jan 1 2024 was a Monday) to determine which biweekly period
         const epoch = new Date(2024, 0, 1);
-        const daysSinceEpoch = Math.floor(
-          (now.getTime() - epoch.getTime()) / (1000 * 60 * 60 * 24),
-        );
+        const daysSinceEpoch =
+          (Date.parse(calendarDay(now)) - Date.parse('2024-01-01')) / (1000 * 60 * 60 * 24);
         const biweekNum = Math.floor(daysSinceEpoch / 14);
         const start = new Date(epoch);
         start.setDate(epoch.getDate() + biweekNum * 14);
         const end = new Date(start);
         end.setDate(start.getDate() + 13);
-        return { start: fmt(start), end: fmt(end) };
+        return { start: calendarDay(start), end: calendarDay(end) };
       }
       case 'monthly': {
         const start = new Date(now.getFullYear(), now.getMonth(), 1);
         const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-        return { start: fmt(start), end: fmt(end) };
+        return { start: calendarDay(start), end: calendarDay(end) };
       }
       case 'quarterly': {
         const quarter = Math.floor(now.getMonth() / 3);
         const start = new Date(now.getFullYear(), quarter * 3, 1);
         const end = new Date(now.getFullYear(), quarter * 3 + 3, 0);
-        return { start: fmt(start), end: fmt(end) };
+        return { start: calendarDay(start), end: calendarDay(end) };
       }
       case 'annual': {
         return {
@@ -674,8 +672,6 @@ export class BudgetsService {
   }
 
   getPreviousPeriodDates(period: string, now: Date = new Date()): { start: string; end: string } {
-    const fmt = (d: Date) => d.toISOString().slice(0, 10);
-
     switch (period) {
       case 'weekly': {
         const dayOfWeek = now.getDay();
@@ -686,24 +682,23 @@ export class BudgetsService {
         prevMonday.setDate(thisMonday.getDate() - 7);
         const prevSunday = new Date(prevMonday);
         prevSunday.setDate(prevMonday.getDate() + 6);
-        return { start: fmt(prevMonday), end: fmt(prevSunday) };
+        return { start: calendarDay(prevMonday), end: calendarDay(prevSunday) };
       }
       case 'biweekly': {
         const epoch = new Date(2024, 0, 1);
-        const daysSinceEpoch = Math.floor(
-          (now.getTime() - epoch.getTime()) / (1000 * 60 * 60 * 24),
-        );
+        const daysSinceEpoch =
+          (Date.parse(calendarDay(now)) - Date.parse('2024-01-01')) / (1000 * 60 * 60 * 24);
         const biweekNum = Math.floor(daysSinceEpoch / 14) - 1;
         const start = new Date(epoch);
         start.setDate(epoch.getDate() + biweekNum * 14);
         const end = new Date(start);
         end.setDate(start.getDate() + 13);
-        return { start: fmt(start), end: fmt(end) };
+        return { start: calendarDay(start), end: calendarDay(end) };
       }
       case 'monthly': {
         const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
         const end = new Date(now.getFullYear(), now.getMonth(), 0);
-        return { start: fmt(prevMonth), end: fmt(end) };
+        return { start: calendarDay(prevMonth), end: calendarDay(end) };
       }
       case 'quarterly': {
         const quarter = Math.floor(now.getMonth() / 3) - 1;
@@ -711,7 +706,7 @@ export class BudgetsService {
         const q = quarter < 0 ? 3 : quarter;
         const start = new Date(year, q * 3, 1);
         const end = new Date(year, q * 3 + 3, 0);
-        return { start: fmt(start), end: fmt(end) };
+        return { start: calendarDay(start), end: calendarDay(end) };
       }
       case 'annual': {
         const prevYear = now.getFullYear() - 1;

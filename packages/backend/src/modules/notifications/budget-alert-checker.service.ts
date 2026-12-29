@@ -3,6 +3,7 @@ import { eq, and, gte, lte, sql } from 'drizzle-orm';
 import { DATABASE_TOKEN, type DrizzleDB } from '../../database/database.module';
 import * as schema from '../../database/schema';
 import { NotificationTriggerService } from './notification-trigger.service';
+import { calendarDay } from '../../common/calendar-day';
 
 /**
  * Budget utilization alerts at the 75%, 90% and 100% thresholds.
@@ -89,8 +90,8 @@ export class BudgetAlertCheckerService {
   private async getSpentForBudget(budget: typeof schema.budgets.$inferSelect): Promise<number> {
     const now = new Date();
     const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const periodStartStr = periodStart.toISOString().slice(0, 10);
-    const todayStr = now.toISOString().slice(0, 10);
+    const periodStartStr = calendarDay(periodStart);
+    const todayStr = calendarDay(now);
 
     if (!budget.categoryId) {
       // Overall budget -- sum all transactions
