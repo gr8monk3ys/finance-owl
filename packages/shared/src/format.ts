@@ -226,11 +226,6 @@ export function formatMonthYear(value: DateInput, options: DateFormatOptions = {
   return formatWith(value, { month: 'long', year: 'numeric' }, options);
 }
 
-/** `Mar '24` style — `Mar 24` — for chart axes. */
-export function formatMonthYearShort(value: DateInput, options: DateFormatOptions = {}): string {
-  return formatWith(value, { month: 'short', year: '2-digit' }, options);
-}
-
 /** `Mar 1, 2024, 3:04 PM`. */
 export function formatDateTime(value: DateInput, options: DateFormatOptions = {}): string {
   const { locale = DEFAULT_LOCALE, fallback = EMPTY_PLACEHOLDER, timeZone } = options;
