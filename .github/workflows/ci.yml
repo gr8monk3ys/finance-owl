@@ -420,6 +420,14 @@ jobs:
       - name: Export iOS bundle
         run: bun run --filter @finance-owl/mobile export:ios
 
+      # A phone build starts by generating the native projects, which the
+      # bundle export above does not do.
+      - name: Generate native projects
+        working-directory: packages/mobile
+        env:
+          CI: "1"
+        run: bunx expo prebuild --no-install --platform all
+
   # ──────────────────────────────────────────────
   # Docker build verification (main branch only)
   # ──────────────────────────────────────────────
