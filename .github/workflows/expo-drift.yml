@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  BUN_VERSION: "1.4.2"
+  BUN_VERSION: "1.5.0"
   ISSUE_TITLE: "Expo SDK dependency drift (expo-doctor)"
 
 jobs:
